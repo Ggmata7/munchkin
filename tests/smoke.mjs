@@ -73,6 +73,8 @@ try {
     // misturas, montarias e seguidor
     cfgs.push({ races: ['elf', 'dwarf'], classes: ['wizard', 'thief'], gender: 'F', t: 6, halfBreed: true, superMunchkin: true, twoHanded: false });
     for (const m of [1, 4, 9, 20]) cfgs.push({ races: ['human'], classes: ['warrior'], gender: 'M', t: 5, mount: m, hire: m, twoHanded: false, superMunchkin: false, halfBreed: false });
+    for (const style of ['chibi', 'clássico']) {
+    if (style !== 'chibi') await page.evaluate(() => Style.toggle());
     const t0 = Date.now();
     const bad = await page.evaluate(cfgs => {
       const out = [];
@@ -90,7 +92,8 @@ try {
       return out;
     }, cfgs);
     bad.forEach(fail);
-    if (!bad.length) ok(`${cfgs.length} combinações de herói montadas e animadas (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+    if (!bad.length) ok(`${cfgs.length} combinações de herói (${style}) montadas e animadas (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+    }
     // reações e humores não quebram
     const r = await page.evaluate(() => { try { ['happy', 'sad', 'scared', 'focus', 'smile'].forEach(m => Engine.mood(m, 1)); for (let i = 0; i < 90; i++) Engine.__tick(1 / 30); return null; } catch (e) { return e.message; } });
     r ? fail('humores: ' + r) : ok('humores e reações animam');

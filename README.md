@@ -10,6 +10,6 @@ Ao publicar uma versão nova, troque o número de `CACHE` em `sw.js` para os cel
 
 ## Testes
 
-`npm install && npx playwright install chromium && npm test` abre o app num Chromium sem GPU, confere as contas de poder, carrega estados salvos corrompidos e monta/anima todas as combinações de raça × classe × gênero × tier × montaria, falhando em qualquer erro de console. O mesmo teste roda no GitHub Actions a cada PR. `npm run test:quick` usa menos tiers.
+`npm install && npx playwright install chromium && npm test` abre o app num Chromium sem GPU, confere as contas de poder, carrega estados salvos corrompidos e monta/anima todas as combinações de raça × classe × gênero × tier × montaria nos dois estilos de boneco (chibi e clássico), falhando em qualquer erro de console. O mesmo teste roda no GitHub Actions a cada PR. `npm run test:quick` usa menos tiers.
 
 Para depurar o visual: `index.html?nomerge` desliga a fusão de malhas estáticas (útil para inspecionar peças individuais), e no console `Engine.mood('happy',2)` testa as expressões.
