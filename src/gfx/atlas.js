@@ -1,0 +1,63 @@
+// Atlas de cores: 8 colunas × 21 linhas. Cada célula é uma rampa vertical (luz em cima, sombra embaixo).
+// Linhas 0-3 Barbarian · 4-7 Knight · 8-11 Mage · 12-15 Rogue (malhas da KayKit) · 16-19 papéis das peças próprias.
+import * as THREE from 'three';
+export const COLS = 8, ROWS = 21, CW = 16, CH = 64;
+const ROLE_LIST = [
+  'steel', 'steelD', 'gold', 'goldD', 'leather', 'leatherD', 'wood', 'woodD',
+  'cloth1', 'cloth2', 'cloth3', 'white', 'fur', 'furD', 'bone', 'stone',
+  'gemA', 'gemB', 'glow', 'skin', 'hair', 'hairD', 'black', 'paper',
+  'feather', 'feather2', 'metal3', 'leaf', 'lips', 'skinD', 'mane', 'hide',
+  'nose', 'blush', 'shine', 'lens', 'mane2', 'hide2', 'saddle', 'scale'];
+export const ROLE = Object.fromEntries(ROLE_LIST.map((r, i) => [r, [i % 8, 16 + (i >> 3)]]));
+const SRC_ROW = { B: 0, K: 4, M: 8, R: 12, H: 12 };
+export const cellOf = k => ROLE[k] || [+k[2], SRC_ROW[k[0]] + +k[1]]; // 'K03' = Knight, linha 0, coluna 3
+
+const c1 = new THREE.Color(), c2 = new THREE.Color(), hsl = {};
+export function ramp(base, light = .1, dark = .42, hue = .035) {
+  c1.set(base).getHSL(hsl);
+  const top = c1.clone().setHSL(hsl.h, Math.min(1, hsl.s * .95), Math.min(.98, hsl.l + light * (1.1 - hsl.l)));
+  // a sombra puxa de leve para o roxo/azul: dá riqueza sem sujar a cor
+  let dh = .72 - hsl.h; dh = ((dh + 1.5) % 1) - .5;
+  const bot = c2.clone().setHSL((hsl.h + Math.sign(dh) * Math.min(Math.abs(dh), hue) + 1) % 1, Math.min(1, hsl.s * 1.08), hsl.l * (1 - dark));
+  return ['#' + top.getHexString(), base, '#' + bot.getHexString()];
+}
+// cores originais da KayKit (cima, meio, baixo de cada célula), usadas quando nada pinta por cima
+const KAY = `f8ccabf6c09cf2a87e a8a29d978f866d605c 26323613191b000000 aab8be818c91596064 5960644a51553c4246 c8855fb16f529b5a45 b270529b5a457d3d2c 8372656b5c53534741 6388a84d6c8237505d 6388a84d6c8237505d fcfdfdd4dbdeadbac0 aab8be818c91596064 a8a29d978f866d605c b270529b5a457d3d2c 8372656b5c53534741 a8a29d978f866d605c fcfdfdd4dbdeadbac0 fbd365d09745a65c26 6388a84d6c8237505d 8372656b5c53534741 a8a29d978f866d605c a8a29d978f866d605c f8f8f88e8e8d242422 a8a29d978f866d605c f8f8f88e8e8d242422 fefcfae7cdb4d19f6e f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8ccabf6c09cf2a87e e9c89bdaae7dcb945f 26323613191b000000 aab8be818c91596064 5960644a51553c4246 c8855fb16f529b5a45 b270529b5a457d3d2c aab8be818c91596064 f26a6cd3252a681c44 fbfcfcc0cacd85999e aab8be818c91596064 aab8be818c91596064 f7ed99eac253db8820 b270529b5a457d3d2c 8372656b5c53534741 5960644a51553c4246 fbfcfcc0cacd85999e a8a29d978f866d605c f26a6cd3252a681c44 b270529b5a457d3d2c a8a29d978f866d605c a8a29d978f866d605c f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8ccabf6c09cf2a87e 3732361b191b000000 26323613191b000000 aab8be818c91596064 aab8be818c91596064 f18239b45829772e19 b270529b5a457d3d2c 8372656b5c53534741 7570a548447116142f 7570a548447116142f d7176ba41a5a711d49 aab8be818c91596064 5960644a51553c4246 b270529b5a457d3d2c 8372656b5c53534741 423f6a2b294b15132d fcfdfdd4dbdeadbac0 d7176ba41a5a711d49 28898b2f6c7335505c b270529b5a457d3d2c a8a29d978f866d605c a8a29d978f866d605c c8da5255b66a228993 f8ccabf6c09cf2a87e fed465f9aa4ef48038 f18239b45829772e19 fbd365d09745a65c26 6388a84d6c8237505d f15a24ed1e2489023d e9c89bdaae7dcb945f f8ccabf6c09ce97a4b f8ccabf6c09ca9846f f8ccabf6c09cf2a87e b270529b5a457d3d2c 26323613191b000000 aab8be818c91596064 5960644a51553c4246 c8855fb16f529b5a45 b270529b5a457d3d2c 8372656b5c53534741 068c6b0962530b383c 00ac5c008353005b4b aab8be818c91596064 aab8be818c91596064 5960644a51553c4246 c8855fb16f529b5a45 b270529b5a457d3d2c b270529b5a457d3d2c fefcfae7cdb4d19f6e 00ac5c008353005b4b c8da5255b66a228993 c8855fb16f529b5a45 b270529b5a457d3d2c b270529b5a457d3d2c 8372656b5c53534741 f8f8f88e8e8d242422 c8da5255b66a228993 ffea25ff7c1bb53f00 c795ffbd0ef043008d 00feff08b9d11a206c f15a24ed1e2489023d e9c89bdaae7dcb945f f8ccabf6c09ce97a4b f8ccabf6c09ca9846f`.split(' ');
+export class Atlas {
+  constructor() {
+    this.cv = document.createElement('canvas'); this.cv.width = COLS * CW; this.cv.height = ROWS * CH; this.g = this.cv.getContext('2d');
+    this.map = new THREE.CanvasTexture(this.cv); this.map.flipY = false; this.map.colorSpace = THREE.SRGBColorSpace; this.map.generateMipmaps = false; this.map.minFilter = THREE.LinearFilter;
+    this.pd = new Uint8Array(COLS * ROWS * 4); this.pbr = new THREE.DataTexture(this.pd, COLS, ROWS);
+    this.ed = new Uint8Array(COLS * ROWS * 4); this.em = new THREE.DataTexture(this.ed, COLS, ROWS); this.em.colorSpace = THREE.SRGBColorSpace;
+    for (const t of [this.pbr, this.em]) { t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; }
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const k = KAY[r * COLS + c]; this.cell([c, r], k ? { c: [0, 6, 12].map(i => '#' + k.slice(i, i + 6)), ...(c === 3 && r % 4 === 0 ? { m: .8, r: .35 } : {}) } : '#888'); }
+  }
+  // d: { c: cor base ou [cima, meio, baixo], r: rugosidade, m: metal, e: cor emissiva }
+  cell([col, row], d) {
+    if (typeof d === 'string') d = { c: d };
+    const s = Array.isArray(d.c) ? d.c : ramp(d.c, d.m ? .22 : .1, d.m ? .5 : .42);
+    const x = col * CW, y = row * CH, gr = this.g.createLinearGradient(0, y + 3, 0, y + CH - 3);
+    s.forEach((k, i) => gr.addColorStop(i / (s.length - 1), k)); this.g.fillStyle = gr; this.g.fillRect(x, y, CW, CH);
+    const i = (row * COLS + col) * 4;
+    this.pd[i] = 255; this.pd[i + 1] = Math.round((d.r ?? (d.m ? .34 : .78)) * 255); this.pd[i + 2] = Math.round((d.m ?? 0) * 255); this.pd[i + 3] = 255;
+    c1.set(d.e || '#000'); this.ed[i] = c1.clone().convertLinearToSRGB().r * 255; this.ed[i + 1] = c1.clone().convertLinearToSRGB().g * 255; this.ed[i + 2] = c1.clone().convertLinearToSRGB().b * 255; this.ed[i + 3] = 255;
+  }
+  paint(p) { for (const k in p) this.cell(cellOf(k), p[k]); this.map.needsUpdate = this.pbr.needsUpdate = this.em.needsUpdate = true; return this; }
+  dispose() { this.map.dispose(); this.pbr.dispose(); this.em.dispose(); }
+}
+// luz de recorte embutida no material: contorno suave claro em cima, como nos jogos de heróis
+export const RIM = { color: { value: new THREE.Color('#ffd9a0') }, power: { value: .55 } };
+export function heroMaterial(at, o = {}) {
+  const m = new THREE.MeshStandardMaterial({ map: at.map, roughnessMap: at.pbr, metalnessMap: at.pbr, emissiveMap: at.em, emissive: '#ffffff', roughness: 1, metalness: 1, envMapIntensity: 1, ...o });
+  return withRim(m);
+}
+export function withRim(m) {
+  m.onBeforeCompile = s => {
+    s.uniforms.uRim = RIM.color; s.uniforms.uRimP = RIM.power;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim; uniform float uRimP;')
+      .replace('#include <opaque_fragment>', `float rimF = pow(1.0 - saturate(dot(normalize(normal), normalize(vViewPosition))), 3.2);
+        vec3 wn = inverseTransformDirection(normal, viewMatrix); outgoingLight += uRim * rimF * uRimP * (0.35 + 0.65 * smoothstep(-0.2, 0.8, wn.y)) * (0.35 + diffuseColor.rgb);
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'rim'; return m;
+}
