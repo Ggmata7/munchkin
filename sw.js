@@ -1,15 +1,31 @@
 // Munchkin 3D Companion: guarda todos os arquivos no aparelho para jogar sem internet.
 // Ao publicar uma versão nova do app, troque o número abaixo para os aparelhos baixarem a atualização.
-const CACHE = 'munchkin-v17';
+const CACHE = 'munchkin-v18';
 const FILES = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'fonts/fonts.css',
-  'fonts/cinzel-latin-1.woff2',
-  'fonts/cinzel-latin-ext-0.woff2',
-  'fonts/fredoka-latin-3.woff2',
-  'fonts/fredoka-latin-ext-2.woff2',
+  'fonts/lilita.woff2',
+  'fonts/nunito-700.woff2',
+  'fonts/nunito-800.woff2',
+  'fonts/nunito-900.woff2',
+  'assets/bg-arena.webp',
+  'assets/bg-hall.webp',
+  'assets/coin.mp3',
+  'assets/dash.mp3',
+  'assets/hero.glb',
+  'assets/hurt.mp3',
+  'assets/impact.mp3',
+  'assets/kill.mp3',
+  'assets/level.mp3',
+  'assets/mon-demon.glb',
+  'assets/mon-dino.glb',
+  'assets/mon-dragon.glb',
+  'assets/mon-ninja.glb',
+  'assets/mon-orc.glb',
+  'assets/mon-shroom.glb',
+  'assets/mon-slime.glb',
+  'assets/mon-yeti.glb',
   'icons/apple-touch-icon.png',
   'icons/favicon-32.png',
   'icons/icon-192.png',
@@ -32,7 +48,7 @@ self.addEventListener('activate', e => {
 
 // A página do app: tenta a internet primeiro (pega a versão nova na hora) e usa a cópia guardada
 // se estiver sem internet ou se a rede demorar mais de 3 segundos.
-// O resto (fontes, ícones): primeiro o que está guardado; se faltar, busca na rede e guarda.
+// O resto (modelos 3D, cenários, sons, fontes, ícones): primeiro o que está guardado; se faltar, busca na rede e guarda.
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;

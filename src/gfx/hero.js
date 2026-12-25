@@ -37,7 +37,7 @@ export class Hero {
     changed.forEach(k => this.pop(k)); return changed;
   }
   // sobe na montaria (ou desce)
-  ride(m) { if (this.steed) { this.steed.root.removeFromParent(); this.steed.dispose(); } this.steed = m || null; this.riding = !!m; const s = this.scaler; if (m) { this.root.add(m.root); m.root.rotation.y = -.72; const y = (m.seat[1] + .06) * m.scale - .44 * s.scale.y; s.position.set(0, y, 0); s.rotation.y = -.34; } else { s.position.set(0, 0, 0); s.rotation.y = 0; } this.idle(); }
+  ride(m) { if (this.steed) { this.steed.root.removeFromParent(); this.steed.dispose(); } this.steed = m || null; this.riding = !!m; const s = this.scaler; if (m) { this.root.add(m.root); m.root.rotation.y = -.64; const y = (m.seat[1] + .06) * m.scale - .44 * s.scale.y; s.position.set(0, y, 0); s.rotation.y = -.34; } else { s.position.set(0, 0, 0); s.rotation.y = 0; } this.idle(); }
   clear(k) { const s = this.slots[k]; if (!s) return; s.objs.forEach(o => o.removeFromParent()); s.item.dispose(); delete this.slots[k]; }
   equip(k, item) {
     const objs = item.parts.map(p => { const o = mesh(p.geo, item.mat);
@@ -66,7 +66,7 @@ export class Hero {
     this.bodyAt.paint(p); }
   pop(k) { const s = this.slots[k]; if (s) this.pops.push({ s, t: 0 }); }
   play(n, o = {}) { const cl = Lib.clips[n]; if (!cl) return; const a = this.mx.clipAction(cl); if (this.cur === a && !o.once) return; a.reset(); a.setLoop(o.once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!o.once; a.timeScale = o.speed || 1; if (this.cur && this.cur !== a) { a.play(); this.cur.crossFadeTo(a, o.fade ?? .22, false); } else a.play(); this.cur = a; this.busy = !!o.once; this.hold = !!o.hold; }
-  idle() { if (this.hold) return; this.busy = false; const { classes, twoHanded } = this.cfg, w = this.T.hand1; this.play(this.riding ? 'Sit_Chair_Idle' : twoHanded && w && ['warrior', 'none', 'cleric'].includes(classes[0]) ? '2H_Melee_Idle' : w || this.T.hand2 ? 'Idle' : 'Unarmed_Idle', { fade: .3 }); }
+  idle() { if (this.hold) return; this.busy = false; const { classes, twoHanded } = this.cfg, w = this.T.hand1; this.play(this.riding ? 'Sit_Chair_Idle' : twoHanded && w && ['warrior', 'none', 'cleric'].includes(classes[0]) ? '2H_Melee_Idle' : 'Idle', { fade: .3 }); }
   attack() { const { classes, twoHanded } = this.cfg, w = this.T.hand1, k = classes[0]; this.play(!w ? 'Unarmed_Melee_Attack_Kick' : k === 'wizard' ? 'Spellcast_Shoot' : k === 'bard' ? 'Cheer' : k === 'thief' && (twoHanded || this.T.hand2) ? 'Dualwield_Melee_Attack_Slice' : twoHanded ? '2H_Melee_Attack_Spin' : '1H_Melee_Attack_Slice_Diagonal', { once: true, fade: .1 }); }
   feel(y, a, d = 1.6) { this.moodT = { y, a, d }; }
   update(dt) {
@@ -95,7 +95,7 @@ export class Hero {
     const cosA = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))), el = a.clone().addScaledVector(dir, l1 * cosA).addScaledVector(pl, l1 * Math.sqrt(1 - cosA * cosA)); this.aim(U, b.clone().sub(a), el.clone().sub(a)); U.updateWorldMatrix(false, true); b.setFromMatrixPosition(L.matrixWorld); c.setFromMatrixPosition(W.matrixWorld); this.aim(L, c.clone().sub(b), a.clone().addScaledVector(dir, d).sub(b)); L.updateWorldMatrix(false, true);
   }
   aim(bone, from, to) { const q = new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize()), pw = bone.parent.getWorldQuaternion(new THREE.Quaternion()), w = bone.getWorldQuaternion(new THREE.Quaternion()); bone.quaternion.copy(pw.invert().multiply(q.multiply(w))); }
-  dispose() { for (const k in this.slots) this.clear(k); this.bodyAt.dispose(); this.headAt.dispose(); this.bodyMat.dispose(); this.headMat.dispose(); this.mx.stopAllAction(); }
+  dispose() { for (const k in this.slots) this.clear(k); this.headO?.traverse(o => o.geometry && o.geometry.dispose()); this.skeleton.dispose(); this.steed?.dispose(); this.bodyAt.dispose(); this.headAt.dispose(); this.bodyMat.dispose(); this.headMat.dispose(); this.mx.stopAllAction(); }
 }
 const PI2 = Math.PI * 2, eq = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
 export const HOLD = { none: eq(0, 0, 0) };

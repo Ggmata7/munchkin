@@ -25,7 +25,7 @@ export function buildHead(races, g, hide = {}) {
   const skin = mix ? (has('orc') ? lerp(RACE.orc.skin[g], RACE[r0 === 'orc' ? r1 : r0].skin[g]) : lerp(A.skin[g], Z.skin[g])) : A.skin[g], hc = A.hair[g], eye = has('orc') ? '#4a1410' : A.eye;
   const pointed = has('elf') || has('orc'), base = F ? 'R' : r0 === 'elf' ? 'M' : 'K';
   // rosto
-  let face = G[`head${base}skin`]; if (pointed) face = cut(face, x => Math.abs(x) < .468); b.raw(face); if (!hide.hair && !hide.flat && (r0 === 'orc' || r0 === 'gnome')) b.raw(cut(G.headBskin, (x, y) => y > 1.62 && Math.abs(x) < .468), [0, r0 === 'orc' ? .05 : .026, 0], null, r0 === 'orc' ? [.965, .955, .95] : [.98, .98, .965]);
+  let face = G[`head${base}skin`]; if (pointed || hide.hair) face = cut(face, x => Math.abs(x) < .468); b.raw(face); if (!hide.hair && !hide.flat && (r0 === 'orc' || r0 === 'gnome')) b.raw(cut(G.headBskin, (x, y) => y > 1.62 && Math.abs(x) < .468), [0, r0 === 'orc' ? .05 : .026, 0], null, r0 === 'orc' ? [.965, .955, .95] : [.98, .98, .965]);
   const decal = (x, y, w, h, role) => { const n = 9, R = [[0, .006]]; const q = new THREE.CircleGeometry(1, 22, 0); q.scale(w, h, 1); warp(q, p => { const X = p.x + x, Y = p.y + y; p.x = X; p.y = Y; p.z = surf(face, X, Y) + .004; }); b.add(q, role); };
   if (has('elf')) ear(b, .5, .15, .72, .3); else if (has('orc')) ear(b, .32, .15, .42, .16);
   if (has('gnome')) b.add(sph(F ? .085 : .125, 16, 12), 'nose', [0, 1.5, .555], null, [1.12, .95, .95]);

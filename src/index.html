@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Munchkin 3D Companion</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#120b1e">
+<meta name="description" content="Nível, equipamentos e combate do seu personagem de Munchkin, em 3D.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Munchkin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="app" class="booting">
+  <canvas id="gl"></canvas>
+  <div id="boot"><div class="boot-crest"><i data-i="crown"></i></div><b>Munchkin</b><div class="boot-bar"><span></span></div></div>
+
+  <!-- PRINCIPAL -->
+  <header id="top">
+    <button id="btnDuplas" class="chipbtn"><i data-i="shaking-hands"></i><span><small>Dupla</small><b id="teamTxt">Sem dupla</b></span></button>
+    <button id="btnDecide" class="sqbtn" aria-label="Quem decide? Jogar a moeda"><i data-i="two-coins"></i></button>
+    <button id="btnMenu" class="sqbtn" aria-label="Menu"><i data-i="cog"></i></button>
+  </header>
+  <div id="track" aria-hidden="true"></div>
+  <main id="stage">
+    <button id="nameTag"></button>
+    <div class="col" id="colL"></div>
+    <div class="col r" id="colR"></div>
+    <div id="notice" class="hidden"></div>
+  </main>
+
+  <section id="dock">
+    <div id="hud">
+      <div class="lvl">
+        <button class="rnd" id="lvlMinus" aria-label="Diminuir nível"><i data-i="minus"></i></button>
+        <button class="lvl-n" id="lvlBox"><small id="lvlCap">Nível</small><b id="lvlNum">1</b></button>
+        <button class="rnd go" id="lvlPlus" aria-label="Aumentar nível"><i data-i="plus"></i></button>
+      </div>
+      <button id="crest" aria-label="Poder total"><svg viewBox="0 0 120 128" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".45" stop-color="#eeb13a"/><stop offset="1" stop-color="#9a5a14"/></linearGradient><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e33a4c"/><stop offset=".55" stop-color="#b3142c"/><stop offset="1" stop-color="#6d0b22"/></linearGradient></defs><path d="M60 3 78 12q16 5 33 3 5 30-1 58-9 34-50 52Q19 107 10 73 4 45 9 15q17 2 33-3Z" fill="url(#cg)" stroke="#2a1206" stroke-width="3" stroke-linejoin="round"/><path class="cr-in" d="M60 14 75 21q13 5 27 4 3 24-1 45-8 28-41 43Q27 98 19 70q-4-21-1-45 14 1 27-4Z" fill="url(#cr)" stroke="#5a2a08" stroke-width="2.5"/><path d="M60 14 75 21q13 5 27 4 1 10 1 20-40-14-86 6 0-14 1-26 14 1 27-4Z" fill="#fff" opacity=".13"/></svg><small>Poder</small><b id="powNum">1</b></button>
+      <div class="acts">
+        <button class="act" id="btnGender"><i></i><span>Sexo</span></button>
+        <button class="act" id="btnCurse"><i data-i="evil-moon"></i><span>Maldição</span></button>
+      </div>
+    </div>
+    <button id="sum" aria-label="De onde vem o poder"></button>
+    <div id="ids">
+      <button class="idc" id="raceBtn"><canvas width="132" height="132"></canvas><span><small>Raça</small><b id="raceName"></b></span><i data-i="chev"></i></button>
+      <button class="idc" id="classBtn"><canvas width="132" height="132"></canvas><span><small>Classe</small><b id="className"></b></span><i data-i="chev"></i></button>
+    </div>
+    <div id="chips" class="chips"></div>
+    <button id="btnFight" class="cta"><i data-i="crossed-swords"></i><span>Lutar</span></button>
+  </section>
+
+  <!-- ITEM SELECIONADO -->
+  <section id="insp" class="panel" aria-hidden="true">
+    <div class="in-h"><div class="in-t"><small id="inTier"></small><b id="inName"></b></div><button class="x" id="inX" aria-label="Fechar"><i data-i="x"></i></button></div>
+    <div class="pips7" id="inPips"></div>
+    <div class="in-step"><button class="stp" data-n="-5">−5</button><button class="stp big" data-n="-1" aria-label="Menos 1"><i data-i="minus"></i></button><b id="inVal">0</b><button class="stp big go" data-n="1" aria-label="Mais 1"><i data-i="plus"></i></button><button class="stp" data-n="5">+5</button></div>
+    <div class="in-tog" id="inTog"></div>
+    <button class="cta gold" id="inOk"><span>Pronto</span></button>
+  </section>
+
+  <!-- COMBATE -->
+  <section id="fight" class="layer hidden">
+    <header class="fh"><div class="side me"><small>Você</small><b id="cbHero">1</b></div><div class="vs"><i data-i="crossed-swords"></i></div><div class="side mo"><small>Monstro</small><b id="cbMon">1</b></div><button class="x" id="cbClose" aria-label="Sair do combate"><i data-i="x"></i></button></header>
+    <div class="tug"><span id="tugFill"></span><i id="tugKnot"></i></div>
+    <div id="tugLabel"></div>
+    <div class="panel fp">
+      <div class="mrow"><span class="ml"><i data-i="daemon-skull"></i>Monstro</span><div class="mb"><button data-c="m-5">−5</button><button data-c="m-1">−1</button><button data-c="m+1" class="r">+1</button><button data-c="m+5" class="r">+5</button><button data-c="m+10" class="r">+10</button></div></div>
+      <div class="hrow"><div class="cnt"><span>Ajuda</span><button data-c="help-" aria-label="Menos">−</button><b id="cbHelp">0</b><button data-c="help+" aria-label="Mais">+</button></div><div class="cnt"><span>Bônus</span><button data-c="mod-" aria-label="Menos">−</button><b id="cbMod">0</b><button data-c="mod+" aria-label="Mais">+</button></div></div>
+      <div id="cbBreak"></div>
+      <div id="cbChips" class="chips"></div>
+      <div class="outs"><button class="cta" id="win1"><i data-i="trophy"></i><span>Venci <em>+1 nível</em></span></button><button class="cta" id="win2"><i data-i="trophy"></i><span>Venci <em>+2 níveis</em></span></button><button class="cta blue" id="btnFlee"><i data-i="run"></i><span>Fugir</span></button><button class="cta dark" id="btnDie"><i data-i="death-skull"></i><span>Morri</span></button></div>
+    </div>
+  </section>
+
+  <!-- DADO (fuga, roubo, maldição) -->
+  <section id="dice" class="layer hidden">
+    <header class="sh"><h3 id="dcTitle">Fuga</h3><button class="x" id="dcX" aria-label="Fechar"><i data-i="x"></i></button></header>
+    <div id="dcHost"></div>
+    <div id="dcRes"></div>
+    <div id="dcTrack"></div>
+    <div class="panel dp"><div id="dcMods"></div><div id="dcBtns"></div></div>
+  </section>
+
+  <!-- MOEDA -->
+  <section id="coin" class="layer hidden">
+    <header class="sh"><h3>Quem decide?</h3><button class="x" data-close="coin" aria-label="Fechar"><i data-i="x"></i></button></header>
+    <div id="coHost"></div>
+    <div class="co-names"><div id="coinA"><i data-i="crown"></i><b></b></div><div id="coinB"><i data-i="shield"></i><b></b></div></div>
+    <div id="coinResult"></div>
+    <div class="panel dp"><div class="two"><button class="cta dark" id="coinAgain"><i data-i="cycle"></i><span>De novo</span></button><button class="cta gold" data-close="coin"><span>Pronto</span></button></div></div>
+  </section>
+
+  <!-- VITÓRIA -->
+  <section id="win" class="layer hidden">
+    <div class="wt"><i data-i="laurel-crown"></i><h2 id="winTitle">Nível 10</h2><p>Você venceu o Munchkin</p></div>
+    <div class="panel dp"><button class="cta" id="winNew"><i data-i="cycle"></i><span>Nova partida</span></button><button class="cta dark" data-close="win"><span>Admirar meu herói</span></button></div>
+  </section>
+
+  <!-- FOLHAS -->
+  <div class="ovl hidden" id="pick"><div class="sheet"><div class="sheet-h"><h3 id="pickTitle">Raça</h3><button class="x" data-close="pick" aria-label="Fechar"><i data-i="x"></i></button></div>
+    <button class="tog" id="pickTog"><span><b id="pickTogT"></b><small id="pickTogS"></small></span><u></u></button><div id="pickGrid"></div><div id="pickInfo"></div><button class="cta gold" data-close="pick"><span>Pronto</span></button></div></div>
+  <div class="ovl hidden" id="duplas"><div class="sheet"><div class="sheet-h"><h3>Duplas de Réveillon</h3><button class="x" data-close="duplas" aria-label="Fechar"><i data-i="x"></i></button></div>
+    <div id="plGrid"></div><div class="hint">Toque em Irmão, Primo ou Par para trocar o grupo da pessoa. <button id="plReset">Voltar ao padrão</button></div><div class="two"><button class="cta" id="drawRandom"><i data-i="rolling-dices"></i><span>Sortear</span></button><button class="cta purple" id="drawMix"><i data-i="family-tree"></i><span>Misturar família</span></button></div><div id="teamsList"></div><div class="two hidden" id="shareRow"><a class="cta green" id="shareWa" href="https://wa.me/" target="_blank" rel="noopener"><i data-i="share"></i><span>WhatsApp</span></a><button class="cta dark" id="shareCopy"><i data-i="copy"></i><span>Copiar</span></button></div></div></div>
+  <div class="ovl hidden" id="name"><div class="sheet"><div class="sheet-h"><h3>Nome do herói</h3><button class="x" data-close="name" aria-label="Fechar"><i data-i="x"></i></button></div>
+    <input id="heroNameIn" class="inp" maxlength="18" placeholder="Ex.: Sir Batata" autocomplete="off" enterkeyhint="done"><label class="lb">Quem é você na lista de jogadores?</label><div class="chips wrap" id="meChips"></div><input id="myNameIn" class="inp hidden" maxlength="16" placeholder="Seu nome" autocomplete="off" enterkeyhint="done"><p class="hint">Sem nome de herói, aparece o seu nome em cima dele. É o mesmo nome do sorteio de duplas.</p><button class="cta gold" data-close="name"><span>Pronto</span></button></div></div>
+  <div class="ovl hidden" id="menu"><div class="sheet"><div class="sheet-h"><h3>Taverna</h3><button class="x" data-close="menu" aria-label="Fechar"><i data-i="x"></i></button></div>
+    <button class="tog" id="mEpic"><i data-i="dragon-head"></i><span><b>Modo Épico</b><small>Vitória no Nível 20</small></span><u></u></button><button class="tog" id="mSound"><i data-i="speaker"></i><span><b>Sons</b><small>Efeitos do jogo</small></span><u></u></button><button class="tog" id="mWake"><i data-i="candle-flame"></i><span><b>Tela sempre acesa</b><small>O celular não apaga durante a partida</small></span><u></u></button>
+    <div class="two"><button class="cta dark" id="mClear"><i data-i="magic-broom"></i><span>Zerar itens</span></button><button class="cta" id="mNew"><i data-i="cycle"></i><span>Nova partida</span></button></div>
+    <p class="cred">Personagens e cenário: Kay Lousberg (KayKit) e Quaternius, CC0. Ícones: game-icons.net, CC BY 3.0. Sons: Kenney, CC0. App de fã, sem ligação com a Steve Jackson Games.</p></div></div>
+</div>
+<script>/*JS*/</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(e){console.warn('SW',e)})})}
+</script>
+</body>
+</html>
