@@ -52,6 +52,7 @@ button:active,.cta:active{transform:translateY(2px)}
 /* ---- palco ---- */
 #stage{flex:1;min-height:0;pointer-events:none}
 #stage button{pointer-events:auto}
+#fail{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(210px,54%);text-align:center;font:800 14px/1.35 Nunito}#fail b{font:400 21px/1.1 Lilita;color:var(--gold)}#fail p{margin:8px 0 14px}#fail .cta{height:48px;font-size:17px}#fail small{display:block;margin-top:12px;font-size:11px;color:var(--mut);overflow-wrap:anywhere}#stage.off #nameTag{display:none}
 #nameTag{position:absolute;left:0;top:0;white-space:nowrap;font:400 19px/1 Lilita;letter-spacing:.2px;padding:8px 12px;text-shadow:0 2px 0 #1a0d2e,0 0 6px #1a0d2e,0 0 2px #1a0d2e;will-change:transform;transition:opacity .25s}
 #nameTag.empty{font:800 14px/1 Nunito;color:#fff;opacity:.92;background:#1a1030a8;border-radius:20px;padding:8px 14px}
 .col{position:absolute;left:10px;top:12px;bottom:10px;display:flex;flex-direction:column;justify-content:center;gap:11px;transition:transform .35s cubic-bezier(.2,.9,.3,1.1)}
