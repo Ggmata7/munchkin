@@ -13,6 +13,7 @@ No iPhone: abra o link no Safari → Compartilhar → Adicionar à Tela de Iníc
 | `src/rules.js` | regras, estado salvo e contas; não depende do visual |
 | `src/app.js`, `src/index.html`, `src/style.css` | telas |
 | `src/gfx/` | palco 3D (three.js): herói, equipamentos por classe e grau, montarias, monstros, dado, câmera |
+| `src/gfx/sdf.js`, `src/gfx/beast.js` | pele contínua das montarias e dos monstros: formas simples fundidas numa superfície só, com sela, manta e armadura medidas sobre ela |
 | `src/gfx/classes.js` | traje próprio de cada classe e como duas classes se combinam (Super Munchkin) |
 | `src/sfx.js` | sons |
 | `assets/` | modelos, cenários e sons prontos |
@@ -30,7 +31,6 @@ Ao publicar uma versão nova, troque o número de `CACHE` em `sw.js` para os cel
 ## Créditos
 
 - Personagens, objetos e peças do cenário: [KayKit](https://kaylousberg.com), de Kay Lousberg (CC0), com cabelos, raças, equipamentos e montarias feitos para este app. Os dois cenários foram renderizados no Blender com essas peças; as vistas das janelas (castelo e vulcão) foram feitas para este app.
-- Monstros: [Quaternius](https://quaternius.com) (CC0).
 - Ícones: [game-icons.net](https://game-icons.net) (CC BY 3.0).
 - Efeitos sonoros gravados: [Kenney](https://kenney.nl) (CC0).
 - Fontes: Lilita One e Nunito (SIL OFL 1.1).

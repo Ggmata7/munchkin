@@ -23,21 +23,23 @@ export function ramp(base, light = .1, dark = .42, hue = .035) {
 }
 // cores originais da KayKit (cima, meio, baixo de cada célula), usadas quando nada pinta por cima
 const KAY = `f8ccabf6c09cf2a87e a8a29d978f866d605c 26323613191b000000 aab8be818c91596064 5960644a51553c4246 c8855fb16f529b5a45 b270529b5a457d3d2c 8372656b5c53534741 6388a84d6c8237505d 6388a84d6c8237505d fcfdfdd4dbdeadbac0 aab8be818c91596064 a8a29d978f866d605c b270529b5a457d3d2c 8372656b5c53534741 a8a29d978f866d605c fcfdfdd4dbdeadbac0 fbd365d09745a65c26 6388a84d6c8237505d 8372656b5c53534741 a8a29d978f866d605c a8a29d978f866d605c f8f8f88e8e8d242422 a8a29d978f866d605c f8f8f88e8e8d242422 fefcfae7cdb4d19f6e f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8ccabf6c09cf2a87e e9c89bdaae7dcb945f 26323613191b000000 aab8be818c91596064 5960644a51553c4246 c8855fb16f529b5a45 b270529b5a457d3d2c aab8be818c91596064 f26a6cd3252a681c44 fbfcfcc0cacd85999e aab8be818c91596064 aab8be818c91596064 f7ed99eac253db8820 b270529b5a457d3d2c 8372656b5c53534741 5960644a51553c4246 fbfcfcc0cacd85999e a8a29d978f866d605c f26a6cd3252a681c44 b270529b5a457d3d2c a8a29d978f866d605c a8a29d978f866d605c f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8f8f88e8e8d242422 f8ccabf6c09cf2a87e 3732361b191b000000 26323613191b000000 aab8be818c91596064 aab8be818c91596064 f18239b45829772e19 b270529b5a457d3d2c 8372656b5c53534741 7570a548447116142f 7570a548447116142f d7176ba41a5a711d49 aab8be818c91596064 5960644a51553c4246 b270529b5a457d3d2c 8372656b5c53534741 423f6a2b294b15132d fcfdfdd4dbdeadbac0 d7176ba41a5a711d49 28898b2f6c7335505c b270529b5a457d3d2c a8a29d978f866d605c a8a29d978f866d605c c8da5255b66a228993 f8ccabf6c09cf2a87e fed465f9aa4ef48038 f18239b45829772e19 fbd365d09745a65c26 6388a84d6c8237505d f15a24ed1e2489023d e9c89bdaae7dcb945f f8ccabf6c09ce97a4b f8ccabf6c09ca9846f f8ccabf6c09cf2a87e b270529b5a457d3d2c 26323613191b000000 aab8be818c91596064 5960644a51553c4246 c8855fb16f529b5a45 b270529b5a457d3d2c 8372656b5c53534741 068c6b0962530b383c 00ac5c008353005b4b aab8be818c91596064 aab8be818c91596064 5960644a51553c4246 c8855fb16f529b5a45 b270529b5a457d3d2c b270529b5a457d3d2c fefcfae7cdb4d19f6e 00ac5c008353005b4b c8da5255b66a228993 c8855fb16f529b5a45 b270529b5a457d3d2c b270529b5a457d3d2c 8372656b5c53534741 f8f8f88e8e8d242422 c8da5255b66a228993 ffea25ff7c1bb53f00 c795ffbd0ef043008d 00feff08b9d11a206c f15a24ed1e2489023d e9c89bdaae7dcb945f f8ccabf6c09ce97a4b f8ccabf6c09ca9846f`.split(' ');
+// O atlas é escrito direto em bytes, sem <canvas>: no iPhone, repintar um canvas já enviado à placa de vídeo podia deixar a roupa da classe anterior no corpo.
+const W = COLS * CW, H = ROWS * CH, hex = k => { const h = c1.set(k).getHex(); return [h >> 16, h >> 8 & 255, h & 255]; };
+let BASE; // atlas com as cores da KayKit, pintado uma vez e copiado
 export class Atlas {
   constructor() {
-    this.cv = document.createElement('canvas'); this.cv.width = COLS * CW; this.cv.height = ROWS * CH; this.g = this.cv.getContext('2d');
-    this.map = new THREE.CanvasTexture(this.cv); this.map.flipY = false; this.map.colorSpace = THREE.SRGBColorSpace; this.map.generateMipmaps = false; this.map.minFilter = THREE.LinearFilter;
-    this.pd = new Uint8Array(COLS * ROWS * 4); this.pbr = new THREE.DataTexture(this.pd, COLS, ROWS);
-    this.ed = new Uint8Array(COLS * ROWS * 4); this.em = new THREE.DataTexture(this.ed, COLS, ROWS); this.em.colorSpace = THREE.SRGBColorSpace;
-    for (const t of [this.pbr, this.em]) { t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; }
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const k = KAY[r * COLS + c]; this.cell([c, r], k ? { c: [0, 6, 12].map(i => '#' + k.slice(i, i + 6)), ...(c === 3 && r % 4 === 0 ? { m: .8, r: .35 } : {}) } : '#888'); }
+    this.px = new Uint8Array(W * H * 4); this.pd = new Uint8Array(COLS * ROWS * 4); this.ed = new Uint8Array(COLS * ROWS * 4);
+    if (BASE) { this.px.set(BASE.px); this.pd.set(BASE.pd); this.ed.set(BASE.ed); }
+    else { for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const k = KAY[r * COLS + c]; this.cell([c, r], k ? { c: [0, 6, 12].map(i => '#' + k.slice(i, i + 6)), ...(c === 3 && r % 4 === 0 ? { m: .8, r: .35 } : {}) } : '#888'); } BASE = { px: this.px.slice(), pd: this.pd.slice(), ed: this.ed.slice() }; }
+    this.map = new THREE.DataTexture(this.px, W, H); this.map.magFilter = this.map.minFilter = THREE.LinearFilter; this.pbr = new THREE.DataTexture(this.pd, COLS, ROWS); this.em = new THREE.DataTexture(this.ed, COLS, ROWS); this.map.colorSpace = this.em.colorSpace = THREE.SRGBColorSpace;
+    for (const t of [this.map, this.pbr, this.em]) t.needsUpdate = true;
   }
   // d: { c: cor base ou [cima, meio, baixo], r: rugosidade, m: metal, e: cor emissiva }
   cell([col, row], d) {
     if (typeof d === 'string') d = { c: d };
     const s = Array.isArray(d.c) ? d.c : ramp(d.c, d.m ? .22 : .1, d.m ? .5 : .42);
-    const x = col * CW, y = row * CH, gr = this.g.createLinearGradient(0, y + 3, 0, y + CH - 3);
-    s.forEach((k, i) => gr.addColorStop(i / (s.length - 1), k)); this.g.fillStyle = gr; this.g.fillRect(x, y, CW, CH);
+    const rgb = s.map(hex), n = s.length - 1;
+    for (let y = 0; y < CH; y++) { const u = Math.min(1, Math.max(0, (y - 2.5) / (CH - 6))) * n, k = Math.min(n - 1, u | 0), f = u - k, A = rgb[k], B = rgb[k + 1]; let o = ((row * CH + y) * W + col * CW) * 4; for (let x = 0; x < CW; x++) for (let j = 0; j < 4; j++) this.px[o++] = j === 3 ? 255 : Math.round(A[j] + (B[j] - A[j]) * f); }
     const i = (row * COLS + col) * 4;
     this.pd[i] = 255; this.pd[i + 1] = Math.round((d.r ?? (d.m ? .34 : .78)) * 255); this.pd[i + 2] = Math.round((d.m ?? 0) * 255); this.pd[i + 3] = 255;
     c1.set(d.e || '#000'); this.ed[i] = c1.clone().convertLinearToSRGB().r * 255; this.ed[i + 1] = c1.clone().convertLinearToSRGB().g * 255; this.ed[i + 2] = c1.clone().convertLinearToSRGB().b * 255; this.ed[i + 3] = 255;
@@ -48,7 +50,7 @@ export class Atlas {
 // luz de recorte embutida no material: contorno suave claro em cima, como nos jogos de heróis
 export const RIM = { color: { value: new THREE.Color('#ffd9a0') }, power: { value: .55 } };
 export function heroMaterial(at, o = {}) {
-  const m = new THREE.MeshStandardMaterial({ map: at.map, roughnessMap: at.pbr, metalnessMap: at.pbr, emissiveMap: at.em, emissive: '#ffffff', roughness: 1, metalness: 1, envMapIntensity: 1, ...o });
+  const m = new THREE.MeshStandardMaterial({ map: at.map, roughnessMap: at.pbr, metalnessMap: at.pbr, emissiveMap: at.em, emissive: '#ffffff', roughness: 1, metalness: 1, envMapIntensity: 1, side: THREE.DoubleSide, shadowSide: THREE.BackSide, ...o }); // duas faces: por dentro de capas, chapéus e golas aparece o forro, e não o cenário
   return withRim(m);
 }
 export function withRim(m) {

@@ -1,6 +1,6 @@
 // Munchkin 3D Companion: guarda todos os arquivos no aparelho para jogar sem internet.
 // Ao publicar uma versão nova do app, troque o número abaixo para os aparelhos baixarem a atualização.
-const CACHE = 'munchkin-v20';
+const CACHE = 'munchkin-v21';
 const FILES = [
   './',
   'index.html',
@@ -18,14 +18,6 @@ const FILES = [
   'assets/impact.mp3',
   'assets/kill.mp3',
   'assets/level.mp3',
-  'assets/mon-demon.glb',
-  'assets/mon-dino.glb',
-  'assets/mon-dragon.glb',
-  'assets/mon-ninja.glb',
-  'assets/mon-orc.glb',
-  'assets/mon-shroom.glb',
-  'assets/mon-slime.glb',
-  'assets/mon-yeti.glb',
   'icons/apple-touch-icon.png',
   'icons/favicon-32.png',
   'icons/icon-192.png',

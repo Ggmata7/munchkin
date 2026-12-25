@@ -1,5 +1,5 @@
-// Monta assets/hero.glb e assets/mon-*.glb a partir dos pacotes CC0 da KayKit e do Quaternius.
-// Uso: node tools/build-models.mjs <pasta-kaykit> <pasta-quaternius>
+// Monta assets/hero.glb a partir do pacote CC0 da KayKit.
+// Uso: node tools/build-models.mjs <pasta-kaykit>
 // Todas as peças da KayKit usam o mesmo esqueleto; as UVs são remapeadas para um único atlas de cores
 // (8 colunas × 21 linhas; 4 linhas por personagem de origem), que o app pinta por classe, raça e grau.
 import { NodeIO, Document } from '@gltf-transform/core';
@@ -8,7 +8,7 @@ import { dedup, prune, resample, weld, quantize, reorder, meshopt } from '@gltf-
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { mkdir } from 'node:fs/promises';
 
-const [,, KK, QT] = process.argv;
+const [,, KK] = process.argv;
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const ADV = `${KK}/kaykit-character-pack-adventures-1.0/addons/kaykit_character_pack_adventures`;
@@ -87,12 +87,3 @@ for (const [f, k] of PROPS) { const d = await io.read(`${ADV}/Assets/gltf/${f}.g
 await mkdir('assets', { recursive: true });
 await out.transform(prune({ keepLeaves: true, keepAttributes: true, keepSolidTextures: true }), dedup(), resample(), weld(), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeTexcoord: 14 }));
 await io.write('assets/hero.glb', out); console.log('hero.glb');
-
-// monstros da arena (Quaternius, CC0), só com as animações usadas
-const MON = { slime:'slime_horned', shroom:'mushroom_king', orc:'orc_brute', yeti:'yeti', demon:'demon', dino:'dino', dragon:'dragon', ninja:'ninja_brute' };
-if (QT) for (const [k, f] of Object.entries(MON)) {
-  const d = await io.read(`${QT}/${f}.glb`);
-  for (const a of d.getRoot().listAnimations()) { const n = a.getName().split('|').pop(); if (!/^(Idle|Flying_Idle|Punch|Bite_Front|HitReact|HitRecieve|Death)$/.test(n)) a.dispose(); else a.setName(n.replace('Flying_', '').replace('Bite_Front', 'Punch').replace('HitRecieve', 'HitReact')); }
-  await d.transform(prune(), dedup(), resample(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
-  await io.write(`assets/mon-${k}.glb`, d); console.log(`mon-${k}.glb`);
-}

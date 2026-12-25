@@ -48,21 +48,24 @@ const hat = {
     if (t >= 5) b.both(() => b.at([.57, 1.8, -.04], [0, rad(68), rad(-6)], [1, 1, 1], () => wing(b, { n: t, l: .26 + t * .055, w: .12 + t * .006, roles: t === 7 ? ['white', 'gold', 'white'] : ['steel', 'gold'], a0: 14, a1: 96, layers: t === 7 ? 3 : 2 })));
   },
   wizard(b, t, o = {}) {
-    const K = [0, .8, .9, .96, 1, 1.02, 1.04, 1.06][t]; const H = Lib.geo.MHat;
+    const K = [0, .94, .96, .98, 1, 1.02, 1.04, 1.06][t]; const H = Lib.geo.MHat;
     b.at([0, 1.6 * (1 - K) + (t === 1 ? .04 : 0), 0], null, K, () => {
       const stretch = t >= 5 ? 1 + (t - 4) * .14 : 1; b.raw(stretch === 1 ? H : warp(H.clone(), p => { if (p.y > 2.02) { const u = p.y - 2.02; p.y = 2.02 + u * stretch; p.z -= u * u * .35 * (t - 4); p.x += S(u * 3) * .05 * (t - 4); } }));
       if (t >= 4) { if (!o.front) gemSet(b, [0, 1.98, .6], .085, 'gemA', [PI / 2 - .35, 0, 0]); b.both(() => gemSet(b, [.34, 1.96, .5], .045, 'gemB', [PI / 2 - .3, 0, -.6])); }
-      if (t >= 3) for (const [a, y, r, sz] of [[.7, 2.18, .43, .07], [-.75, 2.28, .36, .06], [2.3, 2.2, .42, .07], [-2.2, 2.25, .38, .06], [0, 2.42, .29, .05]]) b.at([S(a) * r, y, C(a) * r], [-.38, a, .2, 'YXZ'], () => b.at(null, [-.0, 0, 0], () => b.add(plate(star(5, sz, sz * .45), .03, .008), 'gold')));
-      if (t >= 6) crown(b, { R: .5, y: 1.93, h: .17, n: 10, band: .07 });
+      if (t >= 3) for (const [a, y, r, sz] of [[.7, 2.18, .43, .07], [-.75, 2.28, .36, .06], [2.3, 2.2, .42, .07], [-2.2, 2.25, .38, .06]]) b.at([S(a) * r, y, C(a) * r], [-.38, a, .2, 'YXZ'], () => b.at(null, [-.0, 0, 0], () => b.add(plate(star(5, sz, sz * .45), .03, .008), 'gold')));
+      if (t >= 6) crown(b, { R: .5, y: 1.985, h: .17, n: 10, band: .07 });
       if (t === 7) { b.at([.06, 2.5, -.06], [rad(16), 0, rad(-12)], () => { b.add(tor(.52, .02, 56, 8), 'gold'); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(gem(.05), i % 2 ? 'gemB' : 'gemA', [S(a) * .52, 0, C(a) * .52]); } }); b.at([.06, 2.5, -.06], [rad(-20), 0, rad(18)], () => b.add(tor(.42, .014, 48, 8), 'goldD')); }
       if (t >= 5 && !o.noPlume) b.at([.5, 1.95, .1], [rad(-8), rad(10), rad(-26)], () => b.add(plume(.75, .24, 1.7), 'feather2')); if (o.front) b.at([0, 1.985, .62], [rad(-18), 0, 0], () => o.front());
     });
   },
   cleric(b, t) {
     if (t <= 2) { // solidéu / coifa de linho
-      b.add(warp(dome(.56, rad(t === 1 ? 74 : 100), 32, 14), p => { if (p.z > .2 && p.y < .12) p.y += (p.z - .2) * .5; }), 'cloth1', [0, 1.76, -.02], null, [1, 1.02, 1.03]);
-      b.add(ring(.545, .035, .075, 44), 'cloth3', [0, t === 1 ? 1.94 : 1.9, -.01], [rad(-5), 0, 0]);
-      if (t === 2) { b.at([0, 1.9, .575], [rad(-5), 0, 0], () => EMBLEM.sun(b, .62)); b.add(warp(sheet(.98, .5, .04, 20, 6), p => { const a = p.x / .56; p.x = S(a) * .59; p.z = -C(a) * .56 + p.z; }), 'cloth1', [0, 1.56, 0]); } return; }
+      b.add(t === 1 ? dome(.505, rad(92), 32, 14) : warp(dome(.54, rad(86), 32, 14), p => { if (p.z > .2 && p.y < .12) p.y += (p.z - .2) * .3; }), 'cloth1', [0, t === 1 ? 1.79 : 1.76, -.02], t === 1 ? [rad(-6), 0, 0] : null, [1, t === 1 ? .9 : 1.02, 1.03]);
+      b.add(t === 1 ? ring(.488, .04, .085, 44) : ring(.505, .05, .075, 44), 'cloth3', [0, t === 1 ? 1.8 : 1.88, -.015], [rad(t === 1 ? -6 : -5), 0, 0], [1, 1, 1.03]);
+      if (t === 2) { b.at([0, 1.9, .575], [rad(-5), 0, 0], () => EMBLEM.sun(b, .62)); // véu: desce por trás das orelhas, com pregas
+        const veil = (u, a, k) => { const q = a * (1.38 - u * u * .42), r = .545 + k + u * .065 + u * C(q * 8) * .02; return [S(q) * r, 1.9 - u * (.66 - .09 * a * a * 2), -C(q) * r * 1.02 - .01]; };
+        b.add(warp(sheet(2, 1, 1, 44, 12), p => p.set(...veil(.5 - p.y, p.x, -p.z * .03))), 'cloth1', null, null, null, { crease: 60 });
+        b.add(tube(Array.from({ length: 41 }, (_, i) => { const x = i / 20 - 1, e = Math.max(0, Math.abs(x) - .8) / .2; return veil(1 - e * e * .001, x, 0); }), .017, 80, 6), 'cloth3'); } return; }
     const h = [0, 0, 0, .56, .66, .74, .8, .92][t], face = r => plate([[-.6, 0], [-.62, h * .4], ['q', -.3, h * .72, 0, h], ['q', .3, h * .72, .62, h * .4], [.6, 0]], .05, .014, 2, 12);
     for (const s of [1, -1]) b.at([0, 1.9, 0], [0, s < 0 ? PI : 0, 0], () => {
       const q = sheet(1.22, h, .05, 30, 18, u => { const f = 1 - u; return f < .4 ? 1 : Math.max(.02, ((1 - f) / .6) ** .6); }); q.translate(0, h / 2, 0); b.add(wrap(q, .5, .5, -.12), 'cloth1', null, null, null, { v0: .02, v1: .5, crease: 60 });
@@ -70,19 +73,19 @@ const hat = {
       b.add(wrap(tube([[-.6, .02, 0], [-.61, h * .4, 0], [-.3, h * .7, 0], [0, h - .01, 0], [.3, h * .7, 0], [.61, h * .4, 0], [.6, .02, 0]], .022, 44, 8), .53, .53, -.12), 'gold');
       if (t >= 5) for (const x of [-.27, .27]) b.at([S(x / .53) * .555, h * .34, C(x / .53) * .545], [PI / 2, 0, -x / .53], () => { b.add(gem(.045), 'gemB'); b.add(tor(.046, .012, 16, 6), 'gold'); });
     });
-    b.add(ring(.5, .045, .1, 48), 'cloth3', [0, 1.92, 0]); b.add(tor(.545, .016, 48, 8), 'gold', [0, 1.975, 0]); b.add(tor(.545, .016, 48, 8), 'gold', [0, 1.868, 0]);
+    b.add(dome(.5, rad(88), 32, 8), 'cloth2', [0, 1.9, 0], null, [1, .5, 1]); b.add(ring(.5, .045, .1, 48), 'cloth3', [0, 1.92, 0]); b.add(tor(.545, .016, 48, 8), 'gold', [0, 1.975, 0]); b.add(tor(.545, .016, 48, 8), 'gold', [0, 1.868, 0]);
     b.at([0, 1.93 + h * .42, .565 - h * .04], [rad(-6), 0, 0], () => EMBLEM.sun(b, .66 + t * .08));
     if (t >= 4) b.both(() => b.at([.2, 1.84, -.5], [rad(-6), 0, rad(4)], () => { b.add(plate([[-.06, 0], [.06, 0], [.075, -.62], [-.075, -.62]], .025, .007), 'cloth2'); b.add(box(.16, .06, .035, .01), 'gold', [0, -.6, 0]); }));
     if (t >= 6) crown(b, { R: .505, y: 1.93, h: .15, n: 12, band: .09 });
-    if (t >= 7) { crown(b, { R: .47, y: 2.14, h: .1, n: 10, band: .06 }); halo(b, { R: .78, y: 1.86, z: -.42, rays: 20 }); b.add(sph(.055, 14, 10), 'gold', [0, 1.92 + h + .05, 0]); b.at([0, 1.92 + h + .17, 0], null, () => EMBLEM.sun(b, .55)); }
-    else if (t === 6) halo(b, { R: .66, y: 1.84, z: -.42, rays: 0 });
+    if (t >= 7) { crown(b, { R: .47, y: 2.14, h: .1, n: 10, band: .06 }); halo(b, { R: .78, y: 1.86, z: -.5, rays: 20, hub: true }); for (const z of [1, -1]) b.at([0, 1.92 + h + .1, z * .4], [0, z < 0 ? PI : 0, 0], () => { b.add(cyl(.03, .045, .16, 10), 'gold', [0, -.12, 0]); EMBLEM.sun(b, .6); }); }
+    else if (t === 6) halo(b, { R: .66, y: 1.84, z: -.5, rays: 0, hub: true });
   },
   thief(b, t, o = {}) {
     if (t === 1 && !o.hood) { b.add(warp(dome(.55, rad(82), 30, 12), p => { p.y += p.z * -.12; }), 'cloth3', [0, 1.8, 0], null, [1, .98, 1.02]); b.add(ring(.53, .03, .1, 40), 'cloth3', [0, 1.82, 0], [rad(6), 0, 0]); b.at([0, 1.8, -.57], null, () => { b.add(sph(.075, 12, 10), 'cloth3'); b.add(feather(.42, .13, .03, .2), 'cloth3', [.03, 0, 0], [PI + .35, 0, .35]); b.add(feather(.36, .12, .03, .2), 'cloth3', [-.03, 0, 0], [PI + .3, 0, -.4]); }); return; }
     b.raw(Lib.geo.headHhood, [0, -.056, 0], null, 1.036);
     if (t >= 3 || o.mask) mask(b, t, o.mask);
-    if (t >= 4) { b.add(tube([[-.5, 1.42, .36], [-.47, 1.72, .5], [-.3, 1.94, .57], [0, 2.02, .6], [.3, 1.94, .57], [.47, 1.72, .5], [.5, 1.42, .36]], .026, 40, 8), 'gold'); }
-    if (o.front) b.at([0, 2.0, .625], [rad(-22), 0, 0], o.front); else if (t >= 4) b.at([0, 2.0, .625], [rad(-22), 0, 0], () => EMBLEM.skull(b, .6 + t * .05, t >= 6 ? 'gold' : 'steel'));
+    if (t >= 4) { b.add(tube([[-.5, 1.42, .32], [-.48, 1.72, .42], [-.31, 1.95, .49], [0, 2.03, .52], [.31, 1.95, .49], [.48, 1.72, .42], [.5, 1.42, .32]], .026, 40, 8), 'gold'); }
+    if (o.front) b.at([0, 2.01, .56], [rad(-22), 0, 0], o.front); else if (t >= 4) b.at([0, 2.01, .56], [rad(-22), 0, 0], () => EMBLEM.skull(b, .6 + t * .05, t >= 6 ? 'gold' : 'steel'));
     if (t >= 5) b.both(() => b.at([.52, 1.72, -.02], [0, rad(66), rad(-14)], () => wing(b, { n: t - 1, l: .2 + t * .05, w: .11, roles: ['black', 'cloth2', 'black'], a0: 18, a1: 92, layers: t === 7 ? 3 : 2 })));
     if (t >= 6 && !o.crested) for (let i = 0; i < 5; i++) { const a = (i - 2) * .36; b.at([S(a) * .43, 2.1 - Math.abs(i - 2) * .04, C(a) * .38], [rad(-20), a, 0], () => { b.add(plate([[-.035, 0], [0, .24 - Math.abs(i - 2) * .04], [.035, 0]], .03, .01), 'metal3'); b.add(box(.12, .03, .05, .01), 'gold'); }); }
   },
@@ -108,18 +111,19 @@ const hat = {
 };
 
 // lenço ou máscara do Ladrão
-const mask = (b, t, role) => { b.add(wrap(plate([[-.44, .1], ['q', 0, .2, .44, .1], [.42, -.16], ['q', 0, -.34, -.42, -.16]], .035, .012, 2, 14), .485, .5), role || (t >= 6 ? 'steel' : 'cloth3'), [0, 1.4, .06], null, [1, 1, 1.1]); if (t >= 5) b.add(wrap(tube([[-.43, .11, 0], [-.2, .17, 0], [0, .185, 0], [.2, .17, 0], [.43, .11, 0]], .014, 24, 6), .5, .515), 'gold', [0, 1.4, .075], null, [1, 1, 1.1]); };
+const maskAt = (x, u, out = 0) => { const a = x * 1.32, top = 1.575 - .05 * x * x, y = top - u * (top - 1.15 - .13 * x * x), k = 1 - .15 * u * u, n = .05 * Math.exp(-((a / .24) ** 2) - ((y - 1.49) / .1) ** 2) + out; return [S(a) * (.5 * k + n), y, C(a) * (.553 * k + n)]; }; // cobre nariz e queixo, colada ao rosto
+const mask = (b, t, role) => { b.add(warp(sheet(2, 1, 1, 40, 14), p => p.set(...maskAt(p.x, .5 - p.y, p.z * .03))), role || (t >= 6 ? 'steel' : 'cloth3'), null, null, null, { crease: 60 }); if (t >= 5) b.add(tube(Array.from({ length: 25 }, (_, i) => maskAt(i / 12 - 1, .02, .012)), .015, 60, 6), 'gold'); };
 const plumes = (b, t, p, k = 1) => [['feather', .95, 0], ['feather2', .78, .2], ['cloth2', .66, .36]].slice(0, t >= 5 ? 3 : t >= 3 ? 2 : 1).forEach(([r, l, d], i) => b.at([p[0], p[1], p[2] - d * .3], [rad(12 - i * 14), rad(-10 + i * 10), rad(16 - i * 14)], () => b.add(plume((l + t * .04) * k, .32 * k, 2.0), r)));
 // chapéu das duplas: os sinais das duas classes na mesma cabeça
 const duoHat = {
   'warrior+wizard'(b, t) { hat.warrior(b, t, { bare: true, hat: true, brow: true }); b.at([0, t === 1 ? .3 : .5, t === 1 ? -.04 : -.08], [rad(-7), 0, rad(5)], t === 1 ? .94 : .88, () => hat.wizard(b, Math.min(t, 6), { noPlume: true })); },
-  'cleric+warrior'(b, t) { hat.warrior(b, t, { crest: 'cloth2', brow: true }); b.at([0, t === 1 ? 1.98 : 1.95, t === 1 ? .55 : .67], [rad(-10), 0, 0], () => EMBLEM.sun(b, .6 + t * .06)); if (t >= 3) halo(b, { R: .66 + t * .02, y: 1.9, z: -.5, rays: t >= 5 ? 16 : 0 }); },
+  'cleric+warrior'(b, t) { hat.warrior(b, t, { crest: 'cloth2', brow: true }); b.at([0, t === 1 ? 1.98 : 1.95, t === 1 ? .55 : .67], [rad(-10), 0, 0], () => EMBLEM.sun(b, .6 + t * .06)); if (t >= 3) halo(b, { R: .66 + t * .02, y: 1.84, z: -.54, rays: t >= 5 ? 16 : 0, hub: true }); },
   'thief+warrior'(b, t) { hat.thief(b, t, { hood: true, crested: true, mask: t >= 2 ? 'steel' : 'cloth3', front: () => t >= 3 ? EMBLEM.eagle(b, .7 + t * .05) : EMBLEM.skull(b, .55, 'steel') }); crest(b, { h: .15 + t * .028, r0: .665, a0: 26, a1: -78 - t * 5, n: 6 + t, w: .1 + t * .01, cy: 1.75, cz: -.03, role: 'cloth2', sweep: .35 }); },
   'bard+warrior'(b, t) { hat.warrior(b, t, { bare: true }); if (t >= 2) { b.at([-.38, 2.12, -.04], [0, 0, rad(20)], () => b.add(tor(.075, .028, 18, 8), 'gold')); plumes(b, t, [-.38, 2.12, -.02]); } else plumes(b, 1, [-.44, 1.86, .1], .8); },
   'thief+wizard'(b, t) { hat.wizard(b, t, { noPlume: true, front: () => EMBLEM.skull(b, .6 + t * .05, t >= 4 ? 'gold' : 'steel') }); mask(b, t, 'cloth3'); },
-  'cleric+wizard'(b, t) { hat.wizard(b, t, { noPlume: true, front: () => EMBLEM.sun(b, .62 + t * .06) }); b.both(() => b.at([.2, 1.8, -.52], [rad(-6), 0, rad(4)], () => { b.add(plate([[-.06, 0], [.06, 0], [.075, -.6], [-.075, -.6]], .025, .007), 'cloth2'); b.add(box(.16, .06, .035, .01), 'gold', [0, -.58, 0]); })); if (t >= 4) halo(b, { R: .84, y: 1.86, z: -.5, rays: t >= 6 ? 20 : 0 }); },
+  'cleric+wizard'(b, t) { hat.wizard(b, t, { noPlume: true, front: () => EMBLEM.sun(b, .62 + t * .06) }); b.both(() => b.at([.2, 1.8, -.53], [0, 0, rad(4)], () => { b.add(plate([[-.06, 0], [.06, 0], [.075, -.72], [-.075, -.72]], .025, .007), 'cloth2'); b.add(box(.16, .06, .035, .01), 'gold', [0, -.7, 0]); })); if (t >= 4) halo(b, { R: .84, y: 1.72, z: -.52, rays: t >= 6 ? 20 : 0, hub: true }); },
   'bard+wizard'(b, t) { hat.wizard(b, t, { noPlume: true }); plumes(b, t, [-.46, 1.95, .26], .95); gemSet(b, [-.46, 1.95, .3], .06, 'gemB', [PI / 2, 0, .95]); },
-  'cleric+thief'(b, t) { hat.thief(b, t, { hood: true, crested: true, mask: 'cloth3', front: () => EMBLEM.sun(b, .6 + t * .06) }); if (t >= 3) halo(b, { R: .66 + t * .02, y: 1.86, z: -.46, rays: t >= 5 ? 16 : 0 }); },
+  'cleric+thief'(b, t) { hat.thief(b, t, { hood: true, crested: true, mask: 'cloth3', front: () => EMBLEM.sun(b, .6 + t * .06) }); if (t >= 3) halo(b, { R: .66 + t * .02, y: 1.8, z: -.52, rays: t >= 5 ? 16 : 0, hub: true }); },
   'bard+cleric'(b, t) { hat.cleric(b, t); plumes(b, t, [-.45, 1.95, .24], .95); gemSet(b, [-.46, 1.95, .3], .06, 'gemA', [PI / 2, 0, .95]); },
   'bard+thief'(b, t) { hat.bard(b, t); mask(b, t, 'cloth3'); },
 };
@@ -128,37 +132,35 @@ const duoHat = {
 // devolve { chest, hips } e ajusta as cores do corpo base
 const armor = {
   warrior(c, h, t, mix) {
-    if (t >= 2) pauldronPair(c, { s: [0, 0, .2, .23, .25, .28, .3, .33][t], layers: Math.min(4, t), role: 'steel', trim: t >= 4 ? 'gold' : 'steelD', gemR: t >= 5 ? .05 : 0, spike: t === 6 ? 2 : t === 7 ? 3 : 0 });
+    if (t >= 2) pauldronPair(c, { s: [0, 0, .2, .22, .235, .25, .265, .28][t], layers: Math.min(4, t), role: 'steel', trim: t >= 4 ? 'gold' : 'steelD', gemR: t >= 5 ? .05 : 0, spike: t === 6 ? 2 : t === 7 ? 3 : 0 });
     if (t >= 2) tabard(h, { len: [0, 0, .24, .28, .32, .34, .36, .38][t], w: .36, y: .6, z: .375, back: t >= 3, trim: t >= 3 ? 'gold' : 'cloth3' });
-    if (t >= 2 && mix && mix !== 'wizard') h.at([0, .45, .445], [rad(-7), 0, 0], () => EMBLEM.eagle(h, .6 + t * .02)); else if (t >= 3) { c.at([0, .97, .4], [rad(-7), 0, 0], () => { if (t >= 5) { c.add(warp(plate([[-.2, .17], ['q', 0, .22, .2, .17], [.21, -.04], ['q', .16, -.16, 0, -.22], ['q', -.16, -.16, -.21, -.04]], .035, .012), p => { p.z -= p.x * p.x * .9; }), 'cloth1', [0, 0, -.015]); } EMBLEM.eagle(c, .72 + t * .06); }); }
+    if (t >= 2 && mix && mix !== 'wizard') h.at([0, .45, .415], [rad(-3), 0, 0], () => EMBLEM.eagle(h, .6 + t * .02)); else if (t >= 3) { c.at([0, .97, .4], [rad(-7), 0, 0], () => { if (t >= 5) { c.add(warp(plate([[-.2, .17], ['q', 0, .22, .2, .17], [.21, -.04], ['q', .16, -.16, 0, -.22], ['q', -.16, -.16, -.21, -.04]], .035, .012), p => { p.z -= p.x * p.x * .9; }), 'cloth1', [0, 0, -.015]); } EMBLEM.eagle(c, .72 + t * .06); }); }
     if (t >= 4 && !mix) cape(c, { len: [0, 0, 0, 0, .92, 1.0, 1.06, 1.12][t], w1: .42 + t * .035, fur: t >= 6, folds: 5 });
     if (t >= 5) { h.both(() => h.at([.31, .56, .1], [rad(-4), rad(68), rad(6)], () => { h.add(warp(plate([[-.13, .03], [.13, .03], [.15, -.2], [0, -.27], [-.15, -.2]], .045, .014), p => { p.z -= p.x * p.x * .7; }), 'steel'); h.add(warp(plate([[-.15, -.16], [.15, -.16], [.155, -.2], [0, -.285], [-.155, -.2]], .055, .012), p => { p.z -= p.x * p.x * .7; }), 'gold'); })); }
     if (t >= 6) c.add(ring(.27, .05, .1, 36), 'gold', [0, 1.22, .02], [rad(8), 0, 0]);
     if (t === 7) { c.both(() => c.at([.2, 1.12, -.42], [rad(-8), rad(-18), rad(-26)], () => wing(c, { n: 7, l: 1.0, w: .2, roles: ['white', 'gold', 'white'], a0: 4, a1: 86, layers: 3 }))); }
   },
   wizard(c, h, t, mix) {
-    if (t === 2) TRAIT.wizard(c, h, 0); if (t >= 3) robe(h, { y0: .66, y1: .12, r0: .39, r1: .5 + t * .015, folds: 8 + (t > 4 ? 2 : 0), trimH: .05 + t * .006, open: t >= 5 ? .85 : 0 });
+    if (t === 2) TRAIT.wizard(c, h, 0); if (t >= 3) robe(h, { y0: .66, y1: .12, r0: .385, r1: .52 + t * .013, pw: .5, folds: 8 + (t > 4 ? 2 : 0), trimH: .05 + t * .006, open: t >= 5 ? .85 : 0 });
     if (t >= 5) robe(h, { y0: .64, y1: .1, r0: .36, r1: .46, folds: 6, role: 'cloth2', trim: 'cloth3' });
     if (t >= 2) mantle(c, t, t >= 4 || mix ? 'cloth2' : 'cloth3');
     if (t >= 3 && !mix) { c.at([0, 1.06, .4], [rad(-16), 0, 0], () => EMBLEM.moon(c, .55 + t * .06)); }
     if (t >= 4) { pauldronPair(c, { s: .17 + t * .015, layers: 2, role: 'cloth1', trim: 'gold', gemR: t >= 5 ? .045 : 0, x: .42 }); if (mix !== 'bard') cape(c, { len: .98 + t * .02, w1: .5 + t * .02, folds: 6, role: 'cloth1', lining: 'cloth2' }); }
     if (t >= 6) c.at([0, 1.2, -.12], null, () => { for (let i = 0; i < 7; i++) { const a = (i - 3) * .44 + PI; c.at([S(a) * .34, .05, C(a) * .3], [rad(-14), a, 0], () => { c.add(plate([[-.085, 0], [-.075, .28], [0, .4 - Math.abs(i - 3) * .03], [.075, .28], [.085, 0]], .035, .012), 'cloth2'); c.add(tube([[-.08, .02, 0], [-.074, .28, 0], [0, .4 - Math.abs(i - 3) * .03, 0], [.074, .28, 0], [.08, .02, 0]], .012, 20, 6), 'gold'); }); } });
-    if (t === 7) c.at([0, 1.25, -.5], null, () => { for (let i = 0; i < 6; i++) { const a = rad(-75 + i * 30); c.at([S(a) * 1.2, -.1 + C(a) * 1.15, 0], [0, 0, -a], () => { c.add(gem(.085, 1.9, 6), i % 2 ? 'gemB' : 'gemA'); c.add(tor(.07, .016, 18, 6), 'gold'); }); }  });
+    if (t === 7) c.at([0, 1.25, -.5], null, () => { c.add(tube(Array.from({ length: 25 }, (_, i) => { const a = rad(-84 + i * 7); return [S(a) * 1.2, -.1 + C(a) * 1.15, 0]; }), .018, 60, 8), 'gold'); for (let i = 0; i < 6; i++) { const a = rad(-75 + i * 30); c.at([S(a) * 1.2, -.1 + C(a) * 1.15, 0], [0, 0, -a], () => { c.add(gem(.085, 1.9, 6), i % 2 ? 'gemB' : 'gemA'); c.add(tor(.07, .016, 18, 6), 'gold'); }); }  });
   },
   cleric(c, h, t, mix) {
-    if (t === 2) robe(h, { y0: .66, y1: .15, r0: .39, r1: .47, folds: 8, trimH: .045 }); if (t >= 2) stole(c, h, 'cloth2', t);
-    if (t >= 3) robe(h, { y0: .66, y1: .1, r0: .4, r1: .5 + t * .014, folds: 9, trimH: .05 + t * .006 });
+    const o = t === 2 ? { y0: .66, y1: .15, r0: .38, r1: .51, pw: .42, folds: 8, trimH: .045 } : { y0: .66, y1: .1, r0: .385, r1: .52 + t * .012, pw: .5, folds: 9, trimH: .05 + t * .006 }; robe(h, o); stole(c, h, 'cloth2', t, 0, o);
     if (t >= 3) c.at([0, 1.0, .43], [rad(-10), 0, 0], () => EMBLEM.sun(c, .55 + t * .07));
     if (t >= 4) { pauldronPair(c, { s: .17 + t * .018, layers: Math.min(3, t - 2), role: t >= 5 ? 'steel' : 'cloth2', trim: 'gold', gemR: t >= 6 ? .05 : 0 }); if (!mix) cape(c, { len: .96 + t * .025, w1: .48 + t * .03, role: t >= 6 ? 'cloth1' : 'cloth2', lining: t >= 6 ? 'cloth2' : 'cloth1', folds: 6 }); }
     if (t >= 5) c.add(ring(.26, .06, .11, 40), 'gold', [0, 1.22, .02], [rad(8), 0, 0]);
-    if (t >= 6) c.at([0, 0, -.2], null, () => halo(c, { R: t === 7 ? 0.001 : .001, y: 9, rays: 0, inner: false }));
     if (t === 7) c.both(() => c.at([.16, 1.1, -.44], [rad(-6), rad(-14), rad(-18)], () => wing(c, { n: 8, l: 1.05, w: .19, roles: ['white', 'white', 'gold'], a0: 0, a1: 92, layers: 3 })));
   },
   thief(c, h, t, mix) {
     if (!mix) knives(c, Math.min(4, t));
     if (t >= 3) pauldronPair(c, { s: .17 + t * .014, layers: Math.min(4, t - 1), role: t >= 5 ? 'steelD' : 'leatherD', trim: t >= 4 ? 'gold' : 'leather', spike: t >= 6 ? 3 : 0 });
     if (t >= 2) cape(c, { len: [0, 0, .54, .62, .78, .92, 1.02, 1.1][t], w0: .34, w1: .4 + t * .03, folds: 5, role: 'cloth1', lining: 'cloth2', trim: t >= 5 ? 'gold' : 'cloth3', notch: t >= 4 ? .16 : .08 });
-    if (t >= 4 && !mix) h.at([0, .575, .44], null, () => EMBLEM.skull(h, .75, 'gold')); if (t >= 5) c.at([0, 1.2, 0], null, () => { for (let i = 0; i < 13; i++) { const a = (i - 6) * .4 + PI; c.at([S(a) * .33, .02, C(a) * .29], [rad(46), a, 0], () => c.add(feather(.26 + t * .02, .13, .03, .3), i % 2 ? 'black' : 'cloth2')); } });
+    if (t >= 4 && !mix) h.at([0, .575, .385], null, () => EMBLEM.skull(h, .75, 'gold')); if (t >= 5) c.at([0, 1.2, 0], null, () => { for (let i = 0; i < 11; i++) { const a = (i - 5) * .32 + PI; c.at([S(a) * .33, .02, C(a) * .29], [rad(46), a, 0], () => c.add(feather(.26 + t * .02, .13, .03, .3), i % 2 ? 'black' : 'cloth2')); } });
     if (t >= 5) h.both(() => h.at([.33, .52, .08], [0, rad(74), 0], () => { h.add(plate([[-.1, .03], [.1, .03], [.08, -.18], [0, -.27], [-.08, -.18]], .04, .012), 'steelD'); h.add(gem(.035), 'gemA', [0, -.07, .03], [PI / 2, 0, 0]); }));
     if (t === 7) c.both(() => c.at([.17, 1.12, -.42], [rad(-10), rad(-20), rad(-34)], () => wing(c, { n: 7, l: .95, w: .17, roles: ['black', 'cloth2', 'black'], a0: 6, a1: 88, layers: 3 })));
   },
@@ -224,7 +226,7 @@ function staffHead(b, y, k, t, small) {
     const R = .1 + t * .008; b.add(t >= 5 ? gem(R * 1.15, 1.5, 8) : sph(R, 20, 14), 'gemA', [0, .16, 0]);
     const n = t >= 5 ? 4 : 3; for (let i = 0; i < n; i++) b.at(null, [0, i / n * TAU, 0], () => b.add(tube([[0, -.06, 0], [.1 + t * .008, .02, 0], [.14 + t * .012, .16, 0], [.09, .33 + t * .012, 0]], [.036, .034, .028, .006], 18, 8), t >= 3 ? 'gold' : 'woodD')); b.add(cyl(.055, .05, .08, 14, .012), t >= 3 ? 'gold' : 'leather', [0, -.05, 0]);
     if (t >= 4) b.both(() => b.at([.06, -.0, 0], [0, 0, rad(-10)], () => wing(b, { n: 3 + (t > 5 ? 2 : 0), l: .26 + t * .02, w: .09, roles: ['gold', 'cloth3'], a0: 26, a1: 92, layers: t >= 6 ? 2 : 1 })));
-    if (t >= 6) { b.at([0, .17, 0], [rad(20), 0, rad(16)], () => b.add(tor(.29, .016, 40, 8), 'gold')); b.at([0, .17, 0], [rad(-30), 0, rad(-20)], () => b.add(tor(.25, .012, 40, 8), 'goldD')); } if (t === 7) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; b.add(gem(.035, 1.4), 'gemB', [S(a) * .29, .17 + C(a) * .1, C(a) * .29]); b.add(plate(star(5, .055, .024), .03, .008), 'gold', [0, .5, 0]); }
+    if (t >= 6) { b.at([0, .17, 0], [rad(20), 0, rad(16)], () => { b.add(tor(.29, .016, 40, 8), 'gold'); if (t === 7) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; b.add(gem(.038, 1.4), 'gemB', [S(a) * .29, 0, C(a) * .29]); } }); b.at([0, .17, 0], [rad(-30), 0, rad(-20)], () => b.add(tor(.25, .012, 40, 8), 'goldD')); } if (t === 7) { b.add(plate(star(5, .06, .027), .03, .008), 'gold', [0, .52, 0]); b.add(cyl(.012, .02, .24, 8), 'gold', [0, .4, 0]); }
   });
 }
 function mace(b, t) { const y = .58 + t * .03; b.add(cyl(.036, .036, y + .28, 14), t >= 5 ? 'gold' : 'wood', [0, y / 2 - .14, 0]); for (let i = 0; i < 5; i++) b.add(tor(.041, .013, 14, 6), 'leather', [0, -.1 + i * .055, 0], [.2, 0, 0]); b.add(sph(.055, 14, 10), 'gold', [0, -.28, 0]); const R = .12 + t * .012; b.add(sph(R, 22, 16), t >= 6 ? 'gold' : 'steel', [0, y + .06, 0]); const n = t <= 2 ? 6 : 8; for (let i = 0; i < n; i++) b.at([0, y + .06, 0], [0, i / n * TAU, 0], () => t <= 2 ? b.add(cone(.035, .1, 8), 'steelD', [R + .03, 0, 0], [0, 0, -PI / 2]) : b.add(plate([[R * .7, -.17], [R + .06 + t * .008, -.05], [R + .08 + t * .008, .04], [R * .6, .2]], .035, .01), t >= 4 ? 'gold' : 'steelD')); if (t >= 3) b.add(cone(.05, .14, 10), 'gold', [0, y + .06 + R + .05, 0]); b.add(cyl(.06, .05, .07, 14, .012), 'gold', [0, y - R - .02, 0]); if (t >= 4) gemSet(b, [0, y + .06, R * .98], .05); if (t >= 6) b.at([0, y + .1, -.02], null, () => halo(b, { R: .27, y: 0, z: 0, rays: t === 7 ? 12 : 8, inner: false })); }
@@ -243,23 +245,30 @@ function lute(b, t, two) {
 const wing2 = (b, t) => { b.both(() => wing(b, { n: 4, l: .18 + (t - 5) * .05, w: .07, roles: ['gold', 'white'], a0: 14, a1: 90, layers: 2 })); };
 
 /* ---------- MÃO SECUNDÁRIA (encaixe esquerdo; escudos olham para +Z) ---------- */
-function shieldShape(t) { return t <= 3 ? [[-.4, .4], ['q', 0, .5, .4, .4], [.4, .02], ['q', .34, -.34, 0, -.56], ['q', -.34, -.34, -.4, .02]] : [[-.44, .5], ['q', -.2, .44, 0, .58], ['q', .2, .44, .44, .5], ['q', .5, .0, .36, -.32], ['q', .2, -.56, 0, -.74], ['q', -.2, -.56, -.36, -.32], ['q', -.5, 0, -.44, .5]]; }
+// contorno do escudo: u de -1 a 1 na largura, q de 0 (ponta) a 1 (topo); malha fina, para a curva e as metades de cor não rasgarem
+function shieldAtUV(t, u, q, k = 1) {
+  const big = t > 3, yb = big ? -.74 : -.56, w = big ? .45 : .4, a = Math.abs(u), top = big ? .5 + .09 * (1 - a) ** 2 - .035 * S(PI * a) : .4 + .05 * (1 - a * a), cy = -.06;
+  const x = u * w * Math.pow(1 - Math.pow(1 - q, 2.3), .74) * k, y = cy + (yb + q * (top - yb) - cy) * k; return [x, y, -x * x * .5];
+}
 function shield(b, t, cls, mix) {
-  const sc = .82 + t * .03, curve = p => { p.z -= (p.x * p.x) * .5; }, pts = shieldShape(t), scale = k => pts.map(p => p.map((v, i) => typeof v === 'number' ? v * k : v));
+  const sc = .82 + t * .03, face = (k, role, z, d, u0 = -1, u1 = 1) => b.add(warp(sheet(1, 1, 1, 18, 26), p => { const v = p.z, q = shieldAtUV(t, u0 + (u1 - u0) * (p.x + .5), Math.max(.004, p.y + .5), k); p.set(q[0], q[1], q[2] + z + v * d); }), role, null, null, null, { crease: 50 });
   if (t === 1 && cls !== 'none') { // broquel de madeira pintado com as cores da classe
     const R = .39; b.add(cyl(R, R, .06, 40, .014), 'wood', null, [PI / 2, 0, 0]); b.add(cyl(R * .9, R * .9, .02, 40, .006), 'cloth1', [0, 0, .03], [PI / 2, 0, 0]); const half = [[0, R * .88], ...Array.from({ length: 13 }, (_, i) => { const a = i / 12 * PI; return [S(a) * R * .88, C(a) * R * .88]; })]; b.add(plate(half, .02, .004), mix ? 'cloth2' : cls === 'warrior' ? 'cloth3' : 'cloth2', [0, 0, .036]); b.add(tor(R, .034, 48, 8), 'steelD', null, [PI / 2, 0, 0]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; b.add(sph(.022, 8, 6), 'steel', [S(a) * R, C(a) * R, .034]); } b.at([0, 0, .06], null, () => (cls === 'cleric' ? EMBLEM.sun : EMBLEM.eagle)(b, 1.05)); return; }
   if (cls === 'none') { // broquel de tábuas
     const R = .36 + t * .02; b.at([0, 0, .03], null, () => { b.add(cyl(R, R, .06, 36, .014), 'wood', null, [PI / 2, 0, 0]); for (let i = -2; i <= 2; i++) b.add(box(.012, R * 1.9 * Math.sqrt(1 - (i * .3) ** 2 * .8), .01, .002, 1), 'woodD', [i * R * .36, 0, .032]); b.add(tor(R, .035, 48, 8), t >= 3 ? 'steel' : 'leatherD', null, [PI / 2, 0, 0]); b.add(dome(.12, rad(88), 20, 8), t >= 5 ? 'gold' : 'steel', [0, 0, .03], [PI / 2, 0, 0], [1, .8, 1]); if (t >= 2) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; b.add(sph(.025, 8, 6), t >= 4 ? 'gold' : 'steelD', [S(a) * R, C(a) * R, .035]); } if (t >= 4) for (let i = 0; i < 4; i++) b.add(box(.07, R * .62, .025, .008), 'steel', [S(i * PI / 2) * R * .6, C(i * PI / 2) * R * .6, .035], [0, 0, -i * PI / 2]); if (t >= 5) b.at([0, 0, .12], null, () => EMBLEM.leaf(b, .6)); if (t >= 6) b.both(() => b.at([.18, R * .86, 0], [0, 0, rad(-30)], [.55, .55, .55], () => { b.at([-.34, -2.18, 0], null, () => antler(b)); })); if (t === 7) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; b.add(plate([[-.05, 0], [0, .13], [.05, 0]], .03, .009), 'gold', [S(a) * (R + .02), C(a) * (R + .02), 0], [0, 0, -a]); } }); return; }
-  b.at([0, .04, .04], null, sc, () => { b.add(warp(plate(scale(1), .07, .024, 2, 14), curve), t >= 4 ? 'gold' : 'steelD', null, null, null, { crease: 30 }); b.add(warp(plate(scale(.87), .05, .014, 2, 14), curve), cls === 'cleric' ? 'white' : 'cloth1', [0, 0, .035], null, null, { crease: 30 }); if (mix || cls === 'warrior' && t >= 3 && t !== 7) b.add(warp(plate(scale(.87).map(p => p), .05, .014, 2, 14), p => { curve(p); if (p.x < 0) p.x = 0; }), mix ? 'cloth2' : 'cloth3', [0, 0, .037], null, null, { crease: 30 });
-    b.at([0, mix ? -.05 : .02, .085], null, () => cls === 'cleric' ? EMBLEM.sun(b, 1 + t * .1) : EMBLEM.eagle(b, 1.05 + t * .1)); if (mix) INFUSE[mix](b, Math.min(t, 4), { y: .33 + (t > 3 ? .06 : 0), z: .07, s: 1.15, back: false }); if (t >= 4) for (const [x, y] of [[-.35, .4], [.35, .4], [0, -.54]]) gemSet(b, [x, y * (t > 3 ? 1.08 : 1), .055 - x * x * .5], .04, x ? 'gemB' : 'gemA'); if (t >= 5) b.both(() => b.at([.36, .36, -.03], [0, rad(14), rad(-34)], () => wing(b, { n: t - 1, l: .22 + t * .04, w: .11, roles: ['white', 'gold'], a0: 8, a1: 96, layers: 2 }))); if (t >= 6) b.at([0, .58, 0], null, () => b.at(null, null, [.4, .8, .3], () => crown(b, { R: .3, y: 0, h: .2, n: 8 }))); });
+  b.at([0, .04, .04], null, sc, () => { const rim = t >= 4 ? 'gold' : 'steelD', two = mix || cls === 'warrior' && t >= 3 && t !== 7, main = cls === 'cleric' ? 'white' : 'cloth1'; face(.98, rim, 0, .05); two ? (face(.92, main, .03, .03, -1, 0), face(.92, mix ? 'cloth2' : 'cloth3', .03, .03, 0, 1)) : face(.92, main, .03, .03);
+    const edge = [...Array.from({ length: 20 }, (_, i) => shieldAtUV(t, 1, .03 + .97 * i / 19)), ...Array.from({ length: 13 }, (_, i) => shieldAtUV(t, 1 - (i + 1) / 7, 1)), ...Array.from({ length: 20 }, (_, i) => shieldAtUV(t, -1, 1 - .97 * i / 19)), shieldAtUV(t, 0, .004), shieldAtUV(t, 1, .03)]; b.add(tube(edge, .03 + t * .001, 130, 8), rim); if (t < 4) b.add(sph(.05, 12, 10), rim, shieldAtUV(t, 0, .01), null, [1, 1.1, .8]);
+    b.at([0, mix ? -.05 : .02, .085], null, () => cls === 'cleric' ? EMBLEM.sun(b, 1 + t * .1) : EMBLEM.eagle(b, 1.05 + t * .1)); if (mix) INFUSE[mix](b, Math.min(t, 4), { y: .33 + (t > 3 ? .06 : 0), z: .07, s: 1.15, back: false }); if (t >= 4) for (const [x, y] of [[-.35, .4], [.35, .4], [0, -.54]]) gemSet(b, [x, y * (t > 3 ? 1.08 : 1), .055 - x * x * .5], .04, x ? 'gemB' : 'gemA'); if (t >= 5) b.both(() => b.at([.36, .36, -.03], [0, rad(14), rad(-34)], () => wing(b, { n: t - 1, l: .2 + t * .032, w: .1, roles: ['white', 'gold'], a0: 6, a1: 74, layers: 2 }))); if (t >= 6) gemSet(b, [0, .56, .05], .055); });
 }
 function orb(b, t) { // mago: grimório nos primeiros graus, orbe encantado nos altos
   if (t <= 2) { b.at([0, .05, .06], [0, 0, 0], .95, () => b.raw(Lib.geo.pspellbook_closed)); return; }
-  b.at([0, .13 + t * .012, .1], null, () => { const R = .15 + t * .012; b.add(sph(R, 26, 18), 'gemA', [0, .1, 0]); b.add(lathe([[0, -.1], [.09, -.1], [.1, -.07], [.05, -.03], [.12, .02], [.1, .02], [0, -.02]], 24), 'gold'); for (let i = 0; i < 4; i++) b.at([0, .1, 0], [0, i * PI / 2, 0], () => b.add(tube([[.05, -.17, 0], [R + .03, -.06, 0], [R + .02, .07, 0]], [.02, .02, .005], 14, 8), 'gold')); if (t >= 4) b.at([0, .1, 0], [rad(18), 0, rad(20)], () => b.add(tor(R * 1.45, .014, 44, 8), 'gold')); if (t >= 5) b.at([0, .1, 0], [rad(-40), 0, rad(-24)], () => b.add(tor(R * 1.7, .012, 48, 8), 'goldD')); if (t >= 6) for (let i = 0; i < t - 2; i++) { const a = i / (t - 2) * TAU; b.add(gem(.035, 1.4), 'gemB', [S(a) * R * 1.7, .1 + C(a) * .07, C(a) * R * 1.6]); } });
+  b.at([0, .13 + t * .012, .1], null, () => { const R = .15 + t * .012; b.add(sph(R, 26, 18), 'gemA', [0, .1, 0]); b.add(lathe([[0, -.1], [.09, -.1], [.1, -.07], [.05, -.03], [.12, .02], [.1, .02], [0, -.02]], 24), 'gold'); for (let i = 0; i < 4; i++) b.at([0, .1, 0], [0, i * PI / 2, 0], () => b.add(tube([[.05, -.17, 0], [R + .03, -.06, 0], [R + .02, .07, 0]], [.02, .02, .005], 14, 8), 'gold')); if (t >= 4) b.at([0, .1, 0], [rad(18), 0, rad(20)], () => b.add(tor(R * 1.45, .014, 44, 8), 'gold')); if (t >= 5) b.at([0, .1, 0], [rad(-40), 0, rad(-24)], () => b.add(tor(R * 1.7, .012, 48, 8), 'goldD')); if (t >= 6) for (let i = 0; i < t - 2; i++) { const a = i / (t - 2) * TAU; b.at([0, .1, 0], [rad(-40), 0, rad(-24)], () => b.add(gem(.035, 1.4), 'gemB', [S(a) * R * 1.7, 0, C(a) * R * 1.7])); } });
 }
 function tambourine(b, t) { const R = .17 + t * .009; b.add(ring(R, .03, .09, 36), t >= 4 ? 'cloth2' : 'wood', null, [PI / 2, 0, 0]); b.add(cyl(R, R, .012, 36), 'paper', [0, 0, .035], [PI / 2, 0, 0]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; b.add(cyl(.03, .03, .05, 14, .008), 'gold', [S(a) * (R + .02), C(a) * (R + .02), 0], [PI / 2, 0, 0]); } if (t >= 3) b.add(tor(R + .032, .012, 36, 8), 'gold', [0, 0, .045], [PI / 2, 0, 0]); if (t >= 4) b.at([0, 0, .045], null, () => EMBLEM.lyre(b, .55 + t * .05)); if (t >= 5) for (let i = 0; i < 3; i++) b.add(feather(.2 + t * .008, .07, .02, .2), ['feather', 'feather2', 'cloth2'][i], [.03 * (i - 1), -R - .02, 0], [0, 0, PI + (i - 1) * .3]); }
 
 /* ---------- MONTAGEM ---------- */
+// afastamento do escudo em relação à mão: cresce com o grau para não entrar na ombreira nem no manto
+export const shieldAt = t => [.08 + t * .019, .04, .11 + t * .024];
 // cls dá a forma da peça; mix é a segunda classe (Super Munchkin), que entra na cor, no emblema e nas peças extras
 const HAND = {
   hand1: {
@@ -275,16 +284,18 @@ const HAND = {
     thief(b, t, mix) { b.at(null, null, [-1, 1, 1], () => { dagger(b, t); if (mix) INFUSE[mix](b, t, { y: .13, z: .045, s: .8 }); }); }, bard: (b, t) => tambourine(b, t),
   },
 };
-const CLOSED = { 'warrior+wizard': 1, 'cleric+warrior': 1, 'thief+warrior': 1, 'bard+warrior': 1, 'cleric+thief': 1 };
+const CLOSED = { 'warrior+wizard': 2, 'cleric+warrior': 2, 'thief+warrior': 1, 'bard+warrior': 2, 'cleric+thief': 1 }; // grau a partir do qual o elmo ou capuz cobre todo o cabelo
 export function buildItem(slot, cls, t, race, two = false, mix) {
   if (!t && !(slot === 'armor' && (cls !== 'none' || mix))) return null; const pal = palette(cls, t, race, mix), P = [], add = (bone, b) => { const g = b.geo(); if (g) P.push({ bone, geo: g }); }, B = () => new Build(); let b, hide = {};
-  if (slot === 'head') { b = B(); const key = mix && pairKey(cls, mix); mix ? duoHat[key](b, t) : hat[cls](b, t); add('head', b); const closed = mix ? !!CLOSED[key] : cls === 'warrior' || (cls === 'thief' && t >= 2) || (cls === 'none' && t >= 5) || (cls === 'cleric' && t === 2);
-    hide = { hair: closed, flat: !closed, mask: mix ? key.includes('thief') : cls === 'thief' && t >= 3 }; Object.assign(pal, hatPal(cls, t, race, pal)); if (mix) Object.assign(pal, hatPal(mix, t, race, pal)); }
+  if (slot === 'head') { b = B(); const key = mix && pairKey(cls, mix); mix ? duoHat[key](b, t) : hat[cls](b, t); add('head', b); const closed = mix ? CLOSED[key] <= t : cls === 'warrior' || cls === 'thief' ? t >= 2 : cls === 'none' && t >= 5;
+    const wide = !closed && [cls, mix].some(k => k === 'wizard' || k === 'bard' && t >= 3 && [cls, mix].every(q => q !== 'cleric') || k === 'none' && (t === 2 || t === 4)); hide = { hair: closed, flat: !closed, brim: wide, mask: mix ? key.includes('thief') : cls === 'thief' && t >= 3 }; Object.assign(pal, hatPal(cls, t, race, pal)); if (mix) Object.assign(pal, hatPal(mix, t, race, pal)); }
   else if (slot === 'armor') { const c = B(), h = B(); t <= 1 ? TRAIT[cls](c, h, t) : armor[cls](c, h, t, mix); if (t === 1 && cls === 'none') armor.none(c, h, t); if (mix) ACCENT[mix](c, h, t, cls); add('chest', c); add('hips', h); }
   else if (slot === 'boots') { for (const [s, l] of [[1, 'l'], [-1, 'r']]) { const sh = B(), ft = B(); const go = () => { sh.at(null, null, [s, 1, 1], () => ft.at(null, null, [s, 1, 1], () => boots(sh, ft, cls, t))); }; go(); add('lowerleg' + l, sh); add('foot' + l, ft); } }
   else if (slot === 'hand1') { b = B(); HAND.hand1[cls](b, t, two, mix); add(cls === 'bard' ? 'chestLute' : 'handslotr', b); if (cls === 'thief' && two) { const q = B(); q.at(null, null, [-1, 1, 1], () => HAND.hand1.thief(q, t, two, mix)); add('handslotl', q); }
-    if (cls === 'bard' && mix) { const q = B(); HAND.hand1[mix](q, mix === 'wizard' ? Math.max(t, 4) : t, false); add('sling' + mix, q); } } // o Bardo toca com as duas mãos; a arma da outra classe vai nas costas ou no cinto
-  else if (slot === 'hand2') { b = B(); HAND.hand2[cls](b, t, mix); add(cls === 'bard' ? 'hipBell' : mix === 'bard' ? 'sling2' + cls : ['warrior', 'none', 'cleric'].includes(cls) ? 'shield' : 'handslotl', b); }
+    if (cls === 'bard' && mix) { const q = B(); HAND.hand1[mix](q, mix === 'wizard' ? Math.max(t, 4) : t, false); add('sling' + mix, q); if (mix !== 'thief') { const st = B(); st.add(tube([[.27, 1.25, .06], [.29, 1.22, -.22], [.12, 1.05, -.385], [-.16, .8, -.395], [-.37, .6, -.24], [-.42, .56, 0]], .042, 30, 8, .45), 'leatherD'); st.add(box(.13, .09, .05, .015), t >= 3 ? 'gold' : 'steelD', [-.21, .755, -.4], [0, rad(-12), rad(42)]); add('chest', st); } } } // o Bardo toca com as duas mãos; a arma da outra classe vai nas costas ou no cinto
+  else if (slot === 'hand2') { b = B(); HAND.hand2[cls](b, t, mix); const sh = ['warrior', 'none', 'cleric'].includes(cls), bone = cls === 'bard' ? 'hipBell' : mix === 'bard' ? 'sling2' + cls : sh ? 'shield' : 'handslotl';
+    if (bone === 'shield') { const [x, y, z] = shieldAt(t); b.add(cyl(.028, .028, .26, 12), 'leather', [-x, -y, -z]); for (const s of [1, -1]) b.add(tube([[-x, -y + s * .12, -z], [-x * .7, -y + s * .15, -z * .4], [-x * .55, -y + s * .15, .02]], .022, 12, 8), 'leatherD'); } // punho: liga a mão ao escudo
+    add(bone, b); }
   return { pal, parts: P, hide, cls, t };
 }
 function hatPal(cls, t, race, p) {
