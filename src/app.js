@@ -1,5 +1,5 @@
 // Interface do app: telas, toques e textos. As contas ficam em rules.js e o 3D em gfx/stage.js.
-import { ICONS } from './icons.gen.js'; import { Sfx } from './sfx.js'; import { Stage } from './gfx/stage.js'; import { tierOf } from './gfx/gear.js'; import * as R from './rules.js';
+import { ICONS } from './icons.gen.js'; import { Sfx } from './sfx.js'; import { Stage } from './gfx/stage.js'; import { GL } from './gfx/gl.js'; import { tierOf } from './gfx/gear.js'; import * as R from './rules.js';
 import { S, RACES, CLASSES, EPIC_RACES, EPIC_CLASSES, SLOT_KEYS, BIG_KEYS, save, saveNow, clone, hasRace, hasClass, maxLevel, killLockAt, isEpic, handLocked, equipTotal, packedCount, bigCount, bigLimit, power, heroCombat, winsNow, steedOn, hirelingOn, steedMod, fleeBase, sgn } from './rules.js';
 
 const $ = s => document.querySelector(s), app = $('#app');
@@ -68,7 +68,7 @@ function select(k) { selected = k; hideTip(); app.classList.toggle('item', !!k);
 function renderSlots() {
   const cfg = visual(); SLOT_KEYS.forEach(k => {
     const e = slotEls[k], s = S.slots[k], lock = k === 'hand2' && handLocked(), t = lock ? 0 : tierOf(s.b); e.dataset.tier = t; e.className = 'slot' + (t ? '' : ' empty') + (s.b > 0 && !s.on ? ' packed' : '') + (lock ? ' locked' : '') + (selected === k ? ' sel' : ''); const mi = { horse:'horse-head', dragon:'dragon-head', panther:'saber-toothed-cat-head' }[mountType(S.classes[0])];
-    const ic = lock ? 'two-handed-sword' : k === 'mount' ? mi : SLOT_ICON[k], i = e.querySelector('i'); if (i.dataset.n !== (t ? '' : ic)) { i.dataset.n = t ? '' : ic; i.innerHTML = t ? '' : icon(ic); } e.querySelector('.v').textContent = '+' + s.b; e.querySelector('.t').textContent = ROMAN[t]; e.querySelector('.f').innerHTML = (s.b > 0 && !s.on ? icoS('knapsack') : '') + (s.b > 0 && s.big ? icoS('weight') : ''); e.setAttribute('aria-label', `${itemName(k)}: ${s.b ? '+' + s.b : 'vazio'}`);
+    const ic = lock ? 'two-handed-sword' : k === 'mount' ? mi : SLOT_ICON[k], i = e.querySelector('i'), n = t && !app.classList.contains('no3d') ? '' : ic; if (i.dataset.n !== n) { i.dataset.n = n; i.innerHTML = n && icon(n); } e.querySelector('.v').textContent = '+' + s.b; e.querySelector('.t').textContent = ROMAN[t]; e.querySelector('.f').innerHTML = (s.b > 0 && !s.on ? icoS('knapsack') : '') + (s.b > 0 && s.big ? icoS('weight') : ''); e.setAttribute('aria-label', `${itemName(k)}: ${s.b ? '+' + s.b : 'vazio'}`);
     const cv = e.querySelector('canvas'); if (!t) cv.classList.remove('ready'); if (Stage.ok) Stage.itemThumb(cv, k, lock ? { ...cfg, slots: { ...cfg.slots, hand2: { b: 0 } } } : { ...cfg, slots: { ...cfg.slots, [k]: { ...s, on: true } } });
   });
 }
@@ -271,8 +271,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveN
 buildSlots(); render(); sync(); new ResizeObserver(() => { if (selected) $('#insp').style.height = $('#dock').offsetHeight + 'px'; area(); }).observe(app);
 Stage.listeners.frame = () => { const t = $('#nameTag'); if (app.classList.contains('battle')) return; const p = Stage.screenOf(Stage.look.clone().set(0, Stage.topY + .15, 0)), w = t.offsetWidth, h = t.offsetHeight; t.style.opacity = selected ? 0 : 1; t.style.pointerEvents = selected ? 'none' : ''; const s = $('#stage').offsetTop; t.style.transform = `translate(${Math.round(p.x - w / 2)}px,${Math.round(Math.max(4, p.y - s - h))}px)`; };
 Stage.listeners.tap = () => { if (selected) { select(null); return; } if (isOpen('fight')) return; buzz(8); Stage.react('poke'); };
-function fail(e) { console.error(e); app.classList.remove('booting'); $('#stage').classList.add('off'); $('#fail').classList.remove('hidden'); $('#fail small').textContent = e?.message || e; }
-Stage.listeners.fail = fail; $('#failBtn').onclick = () => { saveNow(); location.reload(); };
+function fail(e) { console.error(e); app.classList.remove('booting'); app.classList.add('no3d'); const gl = /WebGL/.test(e?.message); $('#fail').classList.remove('hidden'); $('#fail b').textContent = gl ? 'O 3D não ligou' : 'O 3D não carregou'; $('#fail p').textContent = gl ? 'Nada se perdeu. Jogue o app para fora da tela e abra de novo. Se repetir, reinicie o aparelho.' : 'Nada se perdeu e o contador funciona normalmente.'; $('#fail small').textContent = `${e?.message || e} · ${GL.note}`; renderSlots(); }
+GL.busy = () => { $('#boot small').textContent = 'Ligando o 3D…'; }; Stage.listeners.fail = fail; $('#failBtn').onclick = () => { GL.retry(); saveNow(); location.reload(); };
 const ready = Stage.init($('#gl')).then(() => { Stage.tray.onHit = k => Sfx.knock(k); area(); render(); app.classList.remove('booting'); }).catch(fail);
 document.fonts?.ready.then(area);
 globalThis.Munchkin = { get S() { return S; }, R, Stage, Sfx, render, select, changeLevel, openFight, openFlee, openSteal, victory, died, flipCoin, newGame, ready, tierOf, winCheck, get flee() { return F; } };
