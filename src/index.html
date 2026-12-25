@@ -23,6 +23,7 @@
   <!-- PRINCIPAL -->
   <header id="top">
     <button id="btnDuplas" class="chipbtn"><i data-i="shaking-hands"></i><span><small>Dupla</small><b id="teamTxt">Sem dupla</b></span></button>
+    <button id="btnUndo" class="sqbtn" aria-label="Desfazer o último toque" disabled><i data-i="undo"></i></button>
     <button id="btnDecide" class="sqbtn" aria-label="Quem decide? Jogar a moeda"><i data-i="two-coins"></i></button>
     <button id="btnMenu" class="sqbtn" aria-label="Menu"><i data-i="cog"></i></button>
   </header>
@@ -59,8 +60,8 @@
 
   <!-- ITEM SELECIONADO -->
   <section id="insp" class="panel" aria-hidden="true">
-    <div class="in-h"><div class="in-t"><small id="inTier"></small><b id="inName"></b></div><button class="x" id="inX" aria-label="Fechar"><i data-i="x"></i></button></div>
-    <div class="pips7" id="inPips"></div>
+    <div class="in-h"><div class="in-t"><small id="inTier"></small><button id="inNameBtn" aria-label="Dar nome à carta"><b id="inName"></b><i data-i="pen"></i></button><input id="inNameIn" maxlength="24" autocomplete="off" enterkeyhint="done" aria-label="Nome da carta"></div><button class="x" id="inX" aria-label="Fechar"><i data-i="x"></i></button></div>
+    <div class="pips7" id="inPips"></div><div class="chips hidden" id="inList"></div>
     <div class="in-step"><button class="stp" data-n="-5">−5</button><button class="stp big" data-n="-1" aria-label="Menos 1"><i data-i="minus"></i></button><b id="inVal">0</b><button class="stp big go" data-n="1" aria-label="Mais 1"><i data-i="plus"></i></button><button class="stp" data-n="5">+5</button></div>
     <div class="in-tog" id="inTog"></div>
     <button class="cta gold" id="inOk"><span>Pronto</span></button>
@@ -101,7 +102,7 @@
   <!-- VITÓRIA -->
   <section id="win" class="layer hidden">
     <div class="wt"><i data-i="laurel-crown"></i><h2 id="winTitle">Nível 10</h2><p id="winWho">Você venceu o Munchkin</p></div>
-    <div class="panel dp"><button class="cta" id="winNew"><i data-i="cycle"></i><span>Nova partida</span></button><button class="cta dark" data-close="win"><span>Admirar meu herói</span></button></div>
+    <div class="panel dp"><div class="stats" id="winStats"></div><button class="cta" id="winNew"><i data-i="cycle"></i><span>Nova partida</span></button><button class="cta dark" data-close="win"><span>Admirar meu herói</span></button></div>
   </section>
 
   <!-- FOLHAS -->
@@ -111,8 +112,11 @@
     <div id="plGrid"></div><div class="hint">Toque em Irmão, Primo ou Par para trocar o grupo da pessoa. <button id="plReset">Voltar ao padrão</button></div><div class="two"><button class="cta" id="drawRandom"><i data-i="rolling-dices"></i><span>Sortear</span></button><button class="cta purple" id="drawMix"><i data-i="family-tree"></i><span>Misturar família</span></button></div><div id="teamsList"></div><div class="two hidden" id="shareRow"><a class="cta green" id="shareWa" href="https://wa.me/" target="_blank" rel="noopener"><i data-i="share"></i><span>WhatsApp</span></a><button class="cta dark" id="shareCopy"><i data-i="copy"></i><span>Copiar</span></button></div></div></div>
   <div class="ovl hidden" id="name"><div class="sheet"><div class="sheet-h"><h3>Nome do herói</h3><button class="x" data-close="name" aria-label="Fechar"><i data-i="x"></i></button></div>
     <input id="heroNameIn" class="inp" maxlength="18" placeholder="Ex.: Sir Batata" autocomplete="off" enterkeyhint="done"><label class="lb">Quem é você na lista de jogadores?</label><div class="chips wrap" id="meChips"></div><input id="myNameIn" class="inp hidden" maxlength="16" placeholder="Seu nome" autocomplete="off" enterkeyhint="done"><p class="hint">Sem nome de herói, aparece o seu nome em cima dele. É o mesmo nome do sorteio de duplas.</p><button class="cta gold" data-close="name"><span>Pronto</span></button></div></div>
+  <div class="ovl hidden" id="resumo"><div class="sheet"><div class="sheet-h"><h3>Resumo da partida</h3><button class="x" data-close="resumo" aria-label="Fechar"><i data-i="x"></i></button></div>
+    <div class="stats" id="rsStats"></div><p class="hint hidden" id="rsHint">Esta partida começou antes da atualização: os números contam a partir dela.</p><div class="two"><a class="cta green" id="rsWa" href="https://wa.me/" target="_blank" rel="noopener"><i data-i="share"></i><span>WhatsApp</span></a><button class="cta dark" id="rsCopy"><i data-i="copy"></i><span>Copiar</span></button></div></div></div>
   <div class="ovl hidden" id="menu"><div class="sheet"><div class="sheet-h"><h3>Taverna</h3><button class="x" data-close="menu" aria-label="Fechar"><i data-i="x"></i></button></div>
     <button class="tog" id="mEpic"><i data-i="dragon-head"></i><span><b>Modo Épico</b><small>Vitória no Nível 20</small></span><u></u></button><button class="tog" id="mSound"><i data-i="speaker"></i><span><b>Sons</b><small>Efeitos do jogo</small></span><u></u></button><button class="tog" id="mWake"><i data-i="candle-flame"></i><span><b>Tela sempre acesa</b><small>O celular não apaga durante a partida</small></span><u></u></button>
+    <button class="cta dark" id="mStats"><i data-i="scroll-unfurled"></i><span>Resumo da partida</span></button>
     <div class="two"><button class="cta dark" id="mClear"><i data-i="magic-broom"></i><span>Zerar itens</span></button><button class="cta" id="mNew"><i data-i="cycle"></i><span>Nova partida</span></button></div>
     <p class="cred">Personagens e cenário: Kay Lousberg (KayKit), CC0. Ícones: game-icons.net, CC BY 3.0. Sons: Kenney, CC0. App de fã, sem ligação com a Steve Jackson Games.</p></div></div>
 </div>
