@@ -3,7 +3,7 @@ import { ICONS } from './icons.gen.js'; import { Sfx } from './sfx.js'; import {
 import { S, RACES, CLASSES, EPIC_RACES, EPIC_CLASSES, SLOT_KEYS, BIG_KEYS, save, saveNow, clone, hasRace, hasClass, maxLevel, killLockAt, isEpic, handLocked, equipTotal, packedCount, bigCount, bigLimit, power, heroCombat, winsNow, steedOn, hirelingOn, steedMod, fleeBase, sgn } from './rules.js';
 
 const $ = s => document.querySelector(s), app = $('#app');
-const LN = { x:'M5 5 19 19M19 5 5 19', plus:'M12 4V20M4 12H20', minus:'M4 12H20', chev:'M5 9 12 16 19 9', check:'M4 13 10 19 20 6', pen:'M4 20 5 15 16 4 20 8 9 19Z', male:'M10 9a5.5 5.5 0 1 0 .01 0M14 10 20 4M15 4H20V9', female:'M12 3.5a5.5 5.5 0 1 0 .01 0M12 14.5V21.5M8.5 18.5H15.5', copy:'M9 9H20V20H9ZM5 15H4V4H15V5', share:'M12 15V4M7 8 12 3.5 17 8M5 13V20H19V13', lock:'M6 11H18V20H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0V11' };
+const LN = { x:'M5 5 19 19M19 5 5 19', plus:'M12 4V20M4 12H20', minus:'M4 12H20', chev:'M5 9 12 16 19 9', check:'M4 13 10 19 20 6', pen:'M4 20 5 15 16 4 20 8 9 19Z', male:'M10 9a5.5 5.5 0 1 0 .01 0M14 10 20 4M15 4H20V9', female:'M12 3.5a5.5 5.5 0 1 0 .01 0M12 14.5V21.5M8.5 18.5H15.5', copy:'M9 9H20V20H9ZM5 15H4V4H15V5', undo:'M9 14 4 9 9 4M4 9H14.5a5.5 5.5 0 0 1 0 11H10', share:'M12 15V4M7 8 12 3.5 17 8M5 13V20H19V13', lock:'M6 11H18V20H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0V11' };
 const icon = n => LN[n] ? `<svg viewBox="0 0 24 24" class="ln"><path d="${LN[n]}"/></svg>` : `<svg viewBox="0 0 512 512">${ICONS[n] || ''}</svg>`;
 const ico = n => `<i>${icon(n)}</i>`;
 document.querySelectorAll('[data-i]').forEach(e => { e.innerHTML = icon(e.dataset.i); });
@@ -33,6 +33,9 @@ const itemName = k => {
   const r = roles(S.classes), d = DUO[r.key], staff = r.hand1 === 'wizard' && tierOf(S.slots.hand1.b) >= 4; if (k === 'mount') return ITEM.mount[mountKind(r.mount)]; if (!ITEM[k]) return { boots: 'Botas', extras: 'Acessórios', hireling: 'Seguidor' }[k];
   if (d) return d[k === 'head' ? 0 : k === 'armor' ? 1 : k === 'hand2' ? 4 : S.twoHanded || staff ? 3 : 2]; return k === 'hand1' ? (S.twoHanded || staff ? ITEM.two : ITEM.hand1)[r.hand1] : ITEM[k][r[k]];
 };
+// o nome que o jogador deu à carta vale mais que o nome automático
+const xName = (e, i) => e.n || `Acessório ${i + 1}`;
+const slotName = k => k === 'extras' ? (S.slots.extras.list.length === 1 ? xName(S.slots.extras.list[0], 0) : itemName(k)) : S.slots[k].n || itemName(k);
 const SLOT_ICON = { head:'barbute', armor:'breastplate', boots:'boots', hand1:'broadsword', hand2:'shield', extras:'gem-pendant', mount:'horse-head', hireling:'backpack' };
 const LAYOUT = { colL: ['head', 'armor', 'boots', 'mount'], colR: ['hand1', 'hand2', 'extras', 'hireling'] };
 const cname = (d, g = S.gender) => g === 'F' ? d.f : d.n;
@@ -59,7 +62,7 @@ function open(id) { hideTip(); $('#' + id).classList.remove('hidden'); sync(); }
 function close(id) { hideTip(); if (document.activeElement?.blur) document.activeElement.blur(); $('#' + id).classList.add('hidden'); if (id === 'win') Stage.slot = null; sync(); }
 function sync() {
   Stage.glory = isOpen('win'); app.classList.toggle('battle', ['fight', 'dice', 'coin', 'win'].some(isOpen)); $('#fight').style.visibility = isOpen('dice') ? 'hidden' : ''; Stage.host = isOpen('dice') ? $('#dcHost') : isOpen('coin') ? $('#coHost') : null;
-  Stage.paused = ['pick', 'duplas', 'name', 'menu'].some(isOpen); area();
+  Stage.paused = ['pick', 'duplas', 'name', 'menu', 'resumo'].some(isOpen); area();
 }
 document.addEventListener('click', e => { const c = e.target.closest('[data-close]'); if (c) { Sfx.play('tap'); close(c.dataset.close); return; } if (e.target.classList.contains('ovl')) close(e.target.id); });
 // diz ao palco qual faixa da tela está livre para o herói
@@ -74,31 +77,45 @@ let selected = null; const slotEls = {};
 function buildSlots() {
   Object.entries(LAYOUT).forEach(([col, keys]) => keys.forEach(k => { const b = el('button', 'slot', '<canvas width="156" height="156"></canvas><i></i><span class="t"></span><span class="f"></span><span class="v"></span>'); b.dataset.k = k; b.onclick = () => { buzz(8); Sfx.play('tap'); select(selected === k ? null : k); }; $('#' + col).append(b); slotEls[k] = b; }));
 }
-function select(k) { selected = k; hideTip(); app.classList.toggle('item', !!k); $('#insp').setAttribute('aria-hidden', !k); if (k) { $('#insp').style.height = $('#dock').offsetHeight + 'px'; renderInsp(); } Stage.focus(k && !(k === 'mount' && !steedOn()) && !(k === 'hireling' && !hirelingOn()) ? k : null); renderSlots(); area(); }
+function select(k) { if (k !== selected) { xSel = 0; if (document.activeElement === $('#inNameIn')) $('#inNameIn').blur(); } selected = k; hideTip(); app.classList.toggle('item', !!k); $('#insp').setAttribute('aria-hidden', !k); if (k) { $('#insp').style.minHeight = $('#dock').offsetHeight + 'px'; renderInsp(); } Stage.focus(k && !(k === 'mount' && !steedOn()) && !(k === 'hireling' && !hirelingOn()) ? k : null); renderSlots(); area(); }
 function renderSlots() {
   const cfg = visual(); SLOT_KEYS.forEach(k => {
     const e = slotEls[k], s = S.slots[k], lock = k === 'hand2' && handLocked(), t = lock ? 0 : tierOf(s.b); e.dataset.tier = t; e.className = 'slot' + (t ? '' : ' empty') + (s.b > 0 && !s.on ? ' packed' : '') + (lock ? ' locked' : '') + (selected === k ? ' sel' : ''); const mi = { horse:'horse-head', dragon:'dragon-head', panther:'saber-toothed-cat-head' }[mountKind(roles(S.classes).mount)];
-    const ic = lock ? 'two-handed-sword' : k === 'mount' ? mi : SLOT_ICON[k], i = e.querySelector('i'), n = t && !app.classList.contains('no3d') ? '' : ic; if (i.dataset.n !== n) { i.dataset.n = n; i.innerHTML = n && icon(n); } e.querySelector('.v').textContent = '+' + s.b; e.querySelector('.t').textContent = ROMAN[t]; e.querySelector('.f').innerHTML = (s.b > 0 && !s.on ? icoS('knapsack') : '') + (s.b > 0 && s.big ? icoS('weight') : ''); e.setAttribute('aria-label', `${itemName(k)}: ${s.b ? '+' + s.b : 'vazio'}`);
+    const ic = lock ? 'two-handed-sword' : k === 'mount' ? mi : SLOT_ICON[k], i = e.querySelector('i'), n = t && !app.classList.contains('no3d') ? '' : ic; if (i.dataset.n !== n) { i.dataset.n = n; i.innerHTML = n && icon(n); } e.querySelector('.v').textContent = '+' + s.b; e.querySelector('.t').textContent = ROMAN[t]; e.querySelector('.f').innerHTML = (s.b > 0 && !s.on ? icoS('knapsack') : '') + (s.b > 0 && s.big ? icoS('weight') : ''); e.setAttribute('aria-label', `${slotName(k)}: ${s.b ? '+' + s.b : 'vazio'}`);
     const cv = e.querySelector('canvas'); if (!t) cv.classList.remove('ready'); if (Stage.ok) Stage.itemThumb(cv, k, lock ? { ...cfg, slots: { ...cfg.slots, hand2: { b: 0 } } } : { ...cfg, slots: { ...cfg.slots, [k]: { ...s, on: true } } });
   });
 }
 const icoS = ico;
+let xSel = 0; // acessório escolhido no painel
+const xCur = () => { const l = S.slots.extras.list; xSel = Math.max(0, Math.min(l.length - 1, xSel)); return l[xSel]; };
 function changeItem(d) {
-  const k = selected, s = S.slots[k]; if (!k) return; const was = s.b; s.b = Math.max(0, Math.min(30, s.b + d)); if (s.b === was) return; buzz();
-  if (d > 0) { s.on = true; Sfx.play('equip'); if (tierOf(s.b) !== tierOf(was)) { if (was) { toast(`${itemName(k)} evoluiu: Grau ${ROMAN[tierOf(s.b)]}, ${TIER[tierOf(s.b)]}`); setTimeout(() => Sfx.play('tier'), 160); } Stage.react('equip'); } } else { Sfx.play('unequip'); if (!s.b) { s.on = true; s.big = false; if (k === 'mount') s.flee = 0; } }
+  const k = selected, s = S.slots[k]; if (!k) return; const was = s.b;
+  if (k === 'extras') { if (!s.list.length) { if (d < 0) return; s.list.push({ n: '', b: 0 }); xSel = 0; } const e = xCur(), eb = e.b; e.b = Math.max(0, Math.min(R.EXTRA_MAX, e.b + d)); if (e.b === eb) return; R.syncExtras(); } else s.b = Math.max(0, Math.min(30, s.b + d));
+  if (s.b === was) return; buzz();
+  if (d > 0) { s.on = true; Sfx.play('equip'); if (tierOf(s.b) !== tierOf(was)) { if (was) { toast(`${esc(slotName(k))} evoluiu: Grau ${ROMAN[tierOf(s.b)]}, ${TIER[tierOf(s.b)]}`); setTimeout(() => Sfx.play('tier'), 160); } Stage.react('equip'); } } else { Sfx.play('unequip'); if (!s.b) { s.on = true; s.big = false; if (k === 'mount') s.flee = 0; } }
   if (k === 'mount' || k === 'hireling') Stage.focus(s.b ? k : null); render();
 }
 function renderInsp() {
-  const k = selected; if (!k) return; const s = S.slots[k], t = tierOf(s.b), p = $('#insp'), lock = k === 'hand2' && handLocked(); p.dataset.tier = t; $('#inName').textContent = itemName(k); $('#inTier').textContent = k === 'extras' ? 'Anéis, colares e o resto' : t ? `Grau ${ROMAN[t]} · ${TIER[t]}` : 'Espaço vazio';
-  $('#inPips').innerHTML = Array.from({ length: 7 }, (_, i) => { const a = TIER_AT[i + 1], b = TIER_AT[i + 2]; return `<span><u style="transform:scaleX(${Math.max(0, Math.min(1, (s.b - a + 1) / (b - a)))})"></u></span>`; }).join(''); setTxt($('#inVal'), s.b ? '+' + s.b : '0');
-  p.querySelectorAll('.stp').forEach(b => { b.disabled = +b.dataset.n < 0 ? s.b <= 0 : s.b >= 30; }); const h = $('#inTog'); h.innerHTML = ''; const tg = (ic, lb, on, fn, off) => { const b = el('button', 'tg' + (on ? ' on' : ''), ico(ic) + `<span>${lb}</span>`); b.disabled = !!off; b.onclick = () => { buzz(); Sfx.play('tap'); fn(); render(); }; h.append(b); };
+  const k = selected; if (!k) return; const s = S.slots[k], t = tierOf(s.b), p = $('#insp'), lock = k === 'hand2' && handLocked(); p.dataset.tier = t; const xl = k === 'extras' ? s.list : null, xe = xl && xCur(), nIn = $('#inNameIn');
+  $('#inName').textContent = xl ? (xe ? xName(xe, xSel) : itemName(k)) : slotName(k); if (document.activeElement !== nIn) { nIn.value = xl ? (xe ? xe.n : '') : s.n; nIn.placeholder = xl ? `Acessório ${xSel + 1}` : itemName(k); }
+  $('#inTier').textContent = xl ? (xl.length > 1 ? `${xl.length} acessórios somam +${s.b}` : 'Anéis, colares e o resto') : t ? `Grau ${ROMAN[t]} · ${TIER[t]}` : 'Espaço vazio';
+  const lh = $('#inList'); lh.classList.toggle('hidden', !xl); $('#inPips').classList.toggle('hidden', !!xl); if (xl) { lh.innerHTML = ''; xl.forEach((e, i) => { const b = el('button', 'chip xa' + (i === xSel ? ' sel' : ''), `<span>${esc(xName(e, i))}</span><b>+${e.b}</b>`); b.onclick = () => { buzz(8); Sfx.play('tap'); xSel = i; renderInsp(); }; lh.append(b); }); if (xe) { const r = el('button', 'chip xr', ico('x')); r.setAttribute('aria-label', 'Tirar este acessório'); r.onclick = () => { buzz(); Sfx.play('unequip'); xl.splice(xSel, 1); xSel = Math.max(0, xSel - 1); R.syncExtras(); if (!s.b) { s.on = true; s.big = false; } render(); }; lh.append(r); } if (xl.length < R.EXTRAS_MAX && (!xe || xe.b > 0 || xe.n)) { const a = el('button', 'chip xn', ico('plus') + '<span>Acessório</span>'); a.onclick = () => { buzz(8); Sfx.play('tap'); xl.push({ n: '', b: 1 }); xSel = xl.length - 1; R.syncExtras(); s.on = true; Sfx.play('equip'); render(); lh.scrollLeft = 9999; }; lh.append(a); } }
+  const cb = xl ? (xe ? xe.b : 0) : s.b;
+  $('#inPips').innerHTML = Array.from({ length: 7 }, (_, i) => { const a = TIER_AT[i + 1], b = TIER_AT[i + 2]; return `<span><u style="transform:scaleX(${Math.max(0, Math.min(1, (s.b - a + 1) / (b - a)))})"></u></span>`; }).join(''); setTxt($('#inVal'), cb ? '+' + cb : '0');
+  p.querySelectorAll('.stp').forEach(b => { b.disabled = +b.dataset.n < 0 ? cb <= 0 : cb >= 30; }); const h = $('#inTog'); h.innerHTML = ''; const tg = (ic, lb, on, fn, off) => { const b = el('button', 'tg' + (on ? ' on' : ''), ico(ic) + `<span>${lb}</span>`); b.disabled = !!off; b.onclick = () => { buzz(); Sfx.play('tap'); fn(); render(); }; h.append(b); };
   tg('knapsack', s.on ? 'Na mochila' : 'Está na mochila', !s.on, () => { s.on = !s.on; if (k === 'mount' || k === 'hireling') Stage.focus(s.on ? k : null); }, !s.b);
   if (BIG_KEYS.includes(k)) tg('weight', 'Item Grande', s.big, () => { s.big = !s.big; if (s.big && bigCount() > bigLimit()) toast(`Só dá para carregar ${bigLimit()} Item${bigLimit() > 1 ? 's' : ''} Grande${bigLimit() > 1 ? 's' : ''}. O Anão carrega quantos quiser.`); }, !s.b);
   if (k === 'hand1') tg('two-handed-sword', 'Duas Mãos', S.twoHanded, () => { S.twoHanded = !S.twoHanded; });
   if (k === 'mount') { const f = el('div', 'tg fl', `<span>Fuga</span><button aria-label="Menos">−</button><b>${sgn(s.flee)}</b><button aria-label="Mais">+</button>`); f.querySelectorAll('button').forEach((b, i) => { b.disabled = !s.b; b.onclick = () => { s.flee = Math.max(-3, Math.min(3, s.flee + (i ? 1 : -1))); buzz(8); Sfx.play('tap'); render(); }; }); h.append(f); }
   if (lock) h.innerHTML = '<div class="tg txt">Mão ocupada pela arma de Duas Mãos. O bônus deste item não conta agora.</div>';
 }
-document.querySelectorAll('#insp .stp').forEach(b => hold(b, () => changeItem(+b.dataset.n))); $('#inOk').onclick = $('#inX').onclick = () => { buzz(8); Sfx.play('tap'); select(null); };
+document.querySelectorAll('#insp .stp').forEach(b => hold(b, () => changeItem(+b.dataset.n)));
+// dar nome à carta: toque no nome do item
+const nameEdit = on => { $('#insp .in-t').classList.toggle('edit', on); if (on) { const n = $('#inNameIn'); n.focus(); n.select(); } };
+$('#inNameBtn').onclick = () => { buzz(8); Sfx.play('tap'); if (selected === 'extras' && !S.slots.extras.list.length) { S.slots.extras.list.push({ n: '', b: 0 }); xSel = 0; } nameEdit(true); };
+$('#inNameIn').oninput = e => { const k = selected; if (!k) return; const v = e.target.value.replace(/\s+/g, ' ').trimStart().slice(0, 24); if (k === 'extras') { const x = xCur(); if (x) x.n = v; } else S.slots[k].n = v; renderInsp(); renderSlots(); save(); };
+$('#inNameIn').onblur = () => { const k = selected; if (k) { if (k === 'extras') { const x = xCur(); if (x) x.n = x.n.trim(); } else S.slots[k].n = S.slots[k].n.trim(); } nameEdit(false); if (k) { renderSlots(); chips(); save(); } }; // sem refazer o painel: o toque que tirou o foco ainda precisa achar o botão
+$('#inOk').onclick = $('#inX').onclick = () => { $('#inNameIn').blur(); buzz(8); Sfx.play('tap'); select(null); };
 $('#stage').addEventListener('click', () => {});
 
 /* ---------------- principal ---------------- */
@@ -110,6 +127,7 @@ function render() {
   const lp = $('#lvlPlus'), locked = S.level >= lk && S.level < mx; lp.classList.toggle('lock', locked); lp.classList.toggle('go', !locked); lp.firstElementChild.innerHTML = icon(locked ? 'lock' : 'plus'); lp.disabled = S.level >= mx; $('#lvlMinus').disabled = S.level <= 1;
   const nt = $('#notice'); nt.classList.toggle('hidden', !locked); if (locked) nt.innerHTML = ico('daemon-skull') + `Nível ${S.level + 1} só matando monstro`;
   if (S.epic && lastLevel !== null) { if (lastLevel < 10 && S.level >= 10 && S.level < mx) setTimeout(() => toast('Você ficou <b>Épico</b>! Poderes épicos liberados.', 2600), 300); if (lastLevel >= 10 && S.level < 10) setTimeout(() => toast('Caiu para o Nível 9: perdeu o Épico.'), 300); } lastLevel = S.level;
+  const st = S.stats; st.maxPow = Math.max(st.maxPow, power()); st.maxLvl = Math.max(st.maxLvl, S.level); $('#btnUndo').disabled = !R.canUndo();
   setTxt($('#powNum'), power()); $('#crest').classList.toggle('cursed', S.curse); const pk = packedCount(); $('#sum').innerHTML = `Nível <b>${S.level}</b> + Itens <b>${equipTotal()}</b>${S.curse ? ' − Maldição <b>5</b>' : ''}${pk ? ` ${ico('knapsack')}<b>${pk}</b>` : ''}`;
   const g = $('#btnGender'); g.classList.toggle('f', S.gender === 'F'); g.firstElementChild.innerHTML = icon(S.gender === 'F' ? 'female' : 'male'); g.lastElementChild.textContent = S.gender === 'F' ? 'Mulher' : 'Homem'; const c = $('#btnCurse'); c.classList.toggle('on', S.curse); c.lastElementChild.textContent = S.curse ? '−5 ativo' : 'Maldição';
   $('#raceName').textContent = S.races.map(r => cname(RACES[r])).join(' e '); $('#className').textContent = S.classes.map(r => cname(CLASSES[r])).join(' e '); $('#teamTxt').textContent = S.myTeam ? (S.myTeam.b ? `${S.myTeam.a} e ${S.myTeam.b}` : `${S.myTeam.a} (solo)`) : 'Sem dupla';
@@ -126,7 +144,7 @@ function chips() {
   if (S.superMunchkin && S.classes.length === 1 && S.classes[0] !== 'none') { const n = CLASSES[S.classes[0]].n; chip(h, 'domino-mask', 'Só vantagens', 'c', b => showTip(b, `<b>Super Munchkin com 1 classe:</b> todas as vantagens de ${n} e nenhuma desvantagem. Monstros não ganham bônus contra você por ser ${n}.`)); }
   const n = bigCount(), lim = bigLimit(); if (n) { const over = n > lim; const c = chip(h, 'weight', over ? `${n} Grandes: passou do limite` : `${n} Item${n > 1 ? 's' : ''} Grande${n > 1 ? 's' : ''}`, over ? 'warn' : '', b => showTip(b, over ? `<b>${n} Itens Grandes!</b> Só dá para carregar ${lim}${lim > 1 ? ' (poderes Épicos)' : ''}, a não ser que você seja Anão. Alguns Seguidores carregam +1 Grande. Montaria não conta.` : hasRace('dwarf') ? '<b>Anão:</b> carrega quantos Itens Grandes quiser.' : `<b>${n} de ${lim}</b> Item${lim > 1 ? 's' : ''} Grande${lim > 1 ? 's' : ''}. Montaria não conta.`)); if (over) h.prepend(c); } h.scrollLeft = x;
 }
-function winCheck(ms = 900) { if (S.level >= maxLevel()) setTimeout(() => { $('#winTitle').textContent = `Nível ${maxLevel()}`; $('#winWho').textContent = displayName() ? `${displayName()} venceu o Munchkin!` : 'Você venceu o Munchkin!'; open('win'); Sfx.play('fanfare'); if (Stage.ok) { Stage.coins.rain(60); Stage.react('cheer'); } }, ms); }
+function winCheck(ms = 900) { if (S.level >= maxLevel()) setTimeout(() => { if (!S.stats.t1) { S.stats.t1 = Date.now(); saveNow(); } $('#winStats').innerHTML = statsHtml(); $('#winTitle').textContent = `Nível ${maxLevel()}`; $('#winWho').textContent = displayName() ? `${displayName()} venceu o Munchkin!` : 'Você venceu o Munchkin!'; open('win'); Sfx.play('fanfare'); if (Stage.ok) { Stage.coins.rain(60); Stage.react('cheer'); } }, ms); }
 function changeLevel(d) {
   buzz(); if (d > 0 && S.level >= maxLevel()) return;
   if (d > 0 && S.level >= killLockAt()) { const nx = S.level + 1; bump($('#lvlNum')); if (hasRace('elf')) { showTip($('#lvlPlus'), `Nível ${nx} só matando monstro. Mas o nível que o <b>Elfo</b> ganha ajudando alguém a matar também vale!`, [{ label: `Ajudei a matar: Nível ${nx}`, fn: () => { S.level = nx; Sfx.play('up'); Stage.react('level'); render(); winCheck(); } }]); return; } Sfx.play('unequip'); toast(`Nível ${nx} só matando um monstro!`); return; }
@@ -134,14 +152,34 @@ function changeLevel(d) {
 }
 $('#lvlPlus').onclick = () => changeLevel(1); $('#lvlMinus').onclick = () => changeLevel(-1);
 $('#lvlBox').onclick = () => { buzz(8); const mx = maxLevel(); showTip($('#lvlBox'), (S.level >= mx ? `Nível ${mx}: vitória!` : S.level >= killLockAt() ? `Nível ${S.level + 1} só matando monstro.` : `Nível ${S.level} de ${mx}.`) + (S.epic ? (isEpic() ? ' Você é <b>Épico</b> do 10 ao 19.' : ' No Nível 10 você vira <b>Épico</b>.') : '')); };
-$('#crest').onclick = $('#sum').onclick = () => { buzz(8); const pk = packedCount(); showTip($('#crest'), `Nível ${S.level} + itens ${equipTotal()}${S.curse ? ' − maldição 5' : ''} = <b>${power()}</b>${pk ? `<br>${pk} ${pk > 1 ? 'itens guardados' : 'item guardado'} na mochila não ${pk > 1 ? 'contam' : 'conta'}.` : ''}`); };
+const itemLines = () => SLOT_KEYS.flatMap(k => { const s = S.slots[k]; if (!s.b || !R.slotCounts(k)) return []; return k === 'extras' ? s.list.filter(e => e.b).map((e, i) => `${esc(xName(e, s.list.indexOf(e)))} +${e.b}`) : [`${esc(slotName(k))} +${s.b}`]; });
+$('#crest').onclick = $('#sum').onclick = () => { buzz(8); const pk = packedCount(), il = itemLines(); showTip($('#crest'), `Nível ${S.level} + itens ${equipTotal()}${S.curse ? ' − maldição 5' : ''} = <b>${power()}</b>${il.length ? `<br><small class="il">${il.join(' · ')}</small>` : ''}${pk ? `<br>${pk} ${pk > 1 ? 'itens guardados' : 'item guardado'} na mochila não ${pk > 1 ? 'contam' : 'conta'}.` : ''}`); };
 const flip = () => { S.gender = S.gender === 'M' ? 'F' : 'M'; };
 $('#btnGender').onclick = () => { buzz(); Sfx.play('tap'); flip(); render(); };
 let curseAt = 0;
 $('#btnCurse').onclick = () => {
-  buzz([20, 40, 20]); if (!S.curse) { Sfx.play('curse'); flip(); S.curse = true; curseAt = Date.now(); toast('<b>Maldição!</b> Sexo trocado e −5 no próximo combate.<small>A troca fica. Toque de novo em 5 segundos para desfazer.</small>', 3600); render(); setTimeout(() => Stage.react('curse'), 650); return; }
-  if (Date.now() - curseAt < 5000) { flip(); toast('Maldição desfeita.'); } else toast('−5 removido. O sexo continua trocado.'); S.curse = false; curseAt = 0; Sfx.play('ok'); render();
+  buzz([20, 40, 20]); if (!S.curse) { Sfx.play('curse'); flip(); S.curse = true; S.stats.curses++; curseAt = Date.now(); toast('<b>Maldição!</b> Sexo trocado e −5 no próximo combate.<small>A troca fica. Toque de novo em 5 segundos para desfazer.</small>', 3600); render(); setTimeout(() => Stage.react('curse'), 650); return; }
+  if (Date.now() - curseAt < 5000) { flip(); S.stats.curses = Math.max(0, S.stats.curses - 1); toast('Maldição desfeita.'); } else toast('−5 removido. O sexo continua trocado.'); S.curse = false; curseAt = 0; Sfx.play('ok'); render();
 };
+
+/* ---------------- desfazer ---------------- */
+function undo() {
+  if (busy || rolling || coinBusy || isOpen('dice')) return; buzz(); const lv = S.level, pw = power(), it = equipTotal();
+  if (document.activeElement?.blur) document.activeElement.blur(); if (!R.undo()) { toast('Nada para desfazer.'); return; }
+  lastLevel = null; curseAt = 0; arm = null; Sfx.play('unequip'); if (isOpen('win') && S.level < maxLevel()) close('win');
+  if (selected === 'mount' || selected === 'hireling') Stage.focus(S.slots[selected].b && S.slots[selected].on ? selected : null); render(); if (isOpen('fight')) renderFight();
+  toast('<b>Desfeito.</b>' + (S.level !== lv ? ` Nível ${lv} → ${S.level}` : power() !== pw ? ` Poder ${pw} → ${power()}` : equipTotal() !== it ? ` Itens ${it} → ${equipTotal()}` : ''));
+}
+$('#btnUndo').onclick = undo;
+
+/* ---------------- resumo da partida ---------------- */
+const dur = ms => { const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? `${h}h${String(m % 60).padStart(2, '0')}` : `${m} min`; };
+const statList = () => { const t = S.stats; return [['crossed-swords', 'Monstros vencidos', t.wins], ['death-skull', 'Mortes', t.deaths], ['run', 'Fugas', t.flees], ['evil-moon', 'Maldições', t.curses], ['crown', 'Maior Poder', t.maxPow], ['sands-of-time', 'Duração', dur((t.t1 || Date.now()) - t.t0)]]; };
+const statsHtml = () => statList().map(([ic, lb, v]) => `<div class="st">${ico(ic)}<b>${v}</b><small>${lb}</small></div>`).join('');
+const statsText = () => { const n = displayName(); return ['*RESUMO DA PARTIDA DE MUNCHKIN*', '', `${n ? n + ', ' : ''}${S.races.map(r => cname(RACES[r])).join(' e ')} ${S.classes.map(c => cname(CLASSES[c])).join(' e ')}`, `Nível ${S.level} de ${maxLevel()}${S.level >= maxLevel() ? ': VITÓRIA!' : ''}`, '', ...statList().map(([, lb, v]) => `${lb}: ${v}`)].join('\n'); };
+function resumo() { $('#rsStats').innerHTML = statsHtml(); $('#rsHint').classList.toggle('hidden', !S.stats.part); $('#rsWa').href = 'https://wa.me/?text=' + encodeURIComponent(statsText()); }
+$('#mStats').onclick = () => { buzz(); Sfx.play('tap'); close('menu'); resumo(); open('resumo'); }; $('#rsWa').addEventListener('pointerdown', resumo);
+$('#rsCopy').onclick = async () => { const t = statsText(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (_) {} toast(ok ? 'Copiado. É só colar no grupo.' : 'Não deu para copiar neste aparelho.'); };
 
 /* ---------------- raça e classe ---------------- */
 let kind = 'race';
@@ -174,13 +212,13 @@ function renderFight() {
 document.querySelectorAll('[data-c]').forEach(b => hold(b, () => { if (busy) return; buzz(8); Sfx.play('tap'); const c = S.combat, a = b.dataset.c; if (a === 'help+') c.helper = Math.min(99, c.helper + 1); else if (a === 'help-') c.helper = Math.max(0, c.helper - 1); else if (a === 'mod+') c.mod = Math.min(99, c.mod + 1); else if (a === 'mod-') c.mod = Math.max(-99, c.mod - 1); else c.monster = Math.max(0, Math.min(999, c.monster + parseInt(a.slice(1).replace('−', '-')))); renderFight(); save(); }));
 function endCombat() { S.curse = false; S.combat = R.freshCombat(); $('#dice').classList.add('hidden'); $('#fight').classList.add('hidden'); sync(); Stage.home(); render(); }
 async function victory(n) {
-  if (busy || !winsNow()) return; busy = true; const c = S.combat, extra = hasRace('orc') && !c.helper && heroCombat() - c.monster >= 10 ? 1 : 0, was = S.level; S.level = Math.min(maxLevel(), S.level + n + extra); const gain = S.level - was; S.curse = false; S.combat = R.freshCombat(); saveNow();
-  buzz(30); $('.fp').style.pointerEvents = 'none'; Sfx.sample('dash', .5); setTimeout(() => Sfx.sample('impact', .9), 430); setTimeout(() => { Sfx.sample('kill', .55); Sfx.sample('coin', .5); }, 760); await Stage.win(); $('.fp').style.pointerEvents = ''; busy = false; endCombat(); Sfx.play('win'); Stage.react('cheer'); setTimeout(() => floatText($('#lvlNum'), `+${gain}${extra ? ' (Orc)' : ''}`), 200); winCheck();
+  if (busy || !winsNow()) return; busy = true; R.undoBegin(); S.stats.wins++; const c = S.combat, extra = hasRace('orc') && !c.helper && heroCombat() - c.monster >= 10 ? 1 : 0, was = S.level; S.level = Math.min(maxLevel(), S.level + n + extra); const gain = S.level - was; S.curse = false; S.combat = R.freshCombat(); saveNow();
+  buzz(30); $('.fp').style.pointerEvents = 'none'; Sfx.sample('dash', .5); setTimeout(() => Sfx.sample('impact', .9), 430); setTimeout(() => { Sfx.sample('kill', .55); Sfx.sample('coin', .5); }, 760); await Stage.win(); $('.fp').style.pointerEvents = ''; busy = false; endCombat(); R.undoEnd(); render(); Sfx.play('win'); Stage.react('cheer'); setTimeout(() => floatText($('#lvlNum'), `+${gain}${extra ? ' (Orc)' : ''}`), 200); winCheck();
 }
 let arm; async function died(b) {
-  const s = b.querySelector('span'); if (busy) return; if (arm !== b) { arm = b; s.textContent = 'Tem certeza?'; buzz(20); setTimeout(() => { if (arm === b) { arm = null; s.textContent = 'Morri'; } }, 2600); return; } arm = null; s.textContent = 'Morri'; busy = true; buzz([40, 60, 40]); S.curse = false; S.combat = R.freshCombat(); $('#dice').classList.add('hidden'); sync(); Sfx.sample('dash', .4); setTimeout(() => { Sfx.sample('hurt', .7); Sfx.play('death'); }, 360); await Stage.lose(); S.slots = R.freshSlots(); S.twoHanded = false; busy = false; endCombat(); Stage.rise(); toast('<b>Você morreu.</b> Perdeu os itens, mas o nível, a raça e a classe ficam.', 3200);
+  const s = b.querySelector('span'); if (busy) return; if (arm !== b) { arm = b; s.textContent = 'Tem certeza?'; buzz(20); setTimeout(() => { if (arm === b) { arm = null; s.textContent = 'Morri'; } }, 2600); return; } arm = null; s.textContent = 'Morri'; busy = true; R.undoBegin(); S.stats.deaths++; buzz([40, 60, 40]); S.curse = false; S.combat = R.freshCombat(); $('#dice').classList.add('hidden'); sync(); Sfx.sample('dash', .4); setTimeout(() => { Sfx.sample('hurt', .7); Sfx.play('death'); }, 360); await Stage.lose(); S.slots = R.freshSlots(); S.twoHanded = false; busy = false; endCombat(); R.undoEnd(); render(); Stage.rise(); toast('<b>Você morreu.</b> Perdeu os itens, mas o nível, a raça e a classe ficam.', 3200);
 }
-function munch() { if (!isEpic() || !hasRace('orc') || busy) return; buzz(30); S.level = Math.min(maxLevel(), S.level + 1); endCombat(); Sfx.play('win'); Stage.react('level'); setTimeout(() => floatText($('#lvlNum'), '+1'), 150); winCheck(); }
+function munch() { if (!isEpic() || !hasRace('orc') || busy) return; buzz(30); S.level = Math.min(maxLevel(), S.level + 1); S.stats.wins++; endCombat(); Sfx.play('win'); Stage.react('level'); setTimeout(() => floatText($('#lvlNum'), '+1'), 150); winCheck(); }
 $('#btnFight').onclick = openFight; $('#win1').onclick = () => victory(1); $('#win2').onclick = () => victory(2); $('#btnDie').onclick = e => died(e.currentTarget); $('#btnFlee').onclick = openFlee; $('#cbClose').onclick = () => { if (busy) return; buzz(8); close('fight'); Stage.home(); render(); };
 
 /* ---------------- dado: fuga, roubo e maldição ----------------
@@ -208,9 +246,9 @@ function fleeView() {
 }
 async function rollFlee() { if (rolling) return; F.started = true; F.wiz = 0; F.phase = 'roll'; fleeMods(); F.v = await throwDie(); if (isOpen('dice') && dMode === 'flee') fleeResult(true); }
 function fleeResult(fresh) { const b = fleeBase(), t = F.v + b + F.wiz, ok = t >= 5; F.out[F.i] = ok; F.phase = 'post'; res(`<b class="big">${ok ? 'Fugiu!' : 'Coisa Ruim!'}</b>Dado ${F.v}${b ? ` ${sgn(b).replace(/^(.)/, '$1 ')}` : ''}${F.wiz ? ` + ${F.wiz} do Mago` : ''}${b || F.wiz ? ` = ${t}` : ''}`, ok ? 'ok' : 'bad'); if (fresh || ok) { buzz(ok ? [20, 40, 20] : [80]); Sfx.play(ok ? 'ok' : 'bad'); } fleeView(); }
-function sacrifice() { if (rolling || F.started) return; buzz([20, 40, 20]); S.slots.hireling = { b: 0, on: true, big: false }; Object.assign(F, { started: true, sac: true, out: Array(F.n).fill(true), i: F.n - 1, phase: 'done' }); Sfx.play('ok'); res('<b class="big">Fugiu!</b>O Seguidor ficou para trás.', 'ok'); render(); fleeView(); }
-function dropSteed() { if (rolling || F.started) return; buzz(20); S.slots.mount = { b: 0, on: true, big: false, flee: 0 }; toast('Montaria descartada.'); render(); fleeView(); }
-async function finishFlee() { if (busy) return; const bad = F.out.filter(r => r === false).length, n = F.n; busy = true; $('#dice').classList.add('hidden'); sync(); $('.fp').style.visibility = 'hidden'; Sfx.sample('dash', .5); if (!bad) await Stage.run(); $('.fp').style.visibility = ''; busy = false; endCombat(); toast(F.sac ? 'O Seguidor se sacrificou e você fugiu de todos!' : !bad ? (n > 1 ? 'Fugiu de todos os monstros!' : 'Fugiu!') : n > 1 ? `Sofra a Coisa Ruim de ${bad} monstro${bad > 1 ? 's' : ''}.` : 'Sofra a Coisa Ruim.'); }
+function sacrifice() { if (rolling || F.started) return; buzz([20, 40, 20]); S.slots.hireling = { b: 0, on: true, big: false, n: '' }; Object.assign(F, { started: true, sac: true, out: Array(F.n).fill(true), i: F.n - 1, phase: 'done' }); Sfx.play('ok'); res('<b class="big">Fugiu!</b>O Seguidor ficou para trás.', 'ok'); render(); fleeView(); }
+function dropSteed() { if (rolling || F.started) return; buzz(20); S.slots.mount = { b: 0, on: true, big: false, n: '', flee: 0 }; toast('Montaria descartada.'); render(); fleeView(); }
+async function finishFlee() { if (busy) return; const bad = F.out.filter(r => r === false).length, n = F.n; busy = true; R.undoBegin(); if (!bad) S.stats.flees++; $('#dice').classList.add('hidden'); sync(); $('.fp').style.visibility = 'hidden'; Sfx.sample('dash', .5); if (!bad) await Stage.run(); $('.fp').style.visibility = ''; busy = false; endCombat(); R.undoEnd(); render(); toast(F.sac ? 'O Seguidor se sacrificou e você fugiu de todos!' : !bad ? (n > 1 ? 'Fugiu de todos os monstros!' : 'Fugiu!') : n > 1 ? `Sofra a Coisa Ruim de ${bad} monstro${bad > 1 ? 's' : ''}.` : 'Sofra a Coisa Ruim.'); }
 $('#dcX').onclick = () => { if (rolling || busy) return; close('dice'); };
 const ACTS = {
   steal: () => [{ label: 'Descartei 1 carta: rolar', fn: openSteal }], wizCurse: () => [{ label: 'Descartei 1 carta: rolar', fn: openWiz }],
@@ -256,7 +294,7 @@ $('#shareCopy').onclick = async () => { const t = teamsText(); let ok = false; t
 /* ---------------- nome ---------------- */
 function nameSheet() { $('#heroNameIn').value = S.heroName; const h = $('#meChips'); h.innerHTML = ''; S.players.forEach((p, i) => { const b = el('button', 'chip' + (i === S.me ? ' sel' : '')); b.style.paddingLeft = '13px'; b.textContent = p.name; b.onclick = () => { buzz(8); S.me = S.me === i ? -1 : i; nameSheet(); renderName(); save(); }; h.append(b); }); const m = $('#myNameIn'); m.classList.toggle('hidden', S.me < 0); if (S.me >= 0) m.value = S.players[S.me].name; }
 $('#nameTag').onclick = () => { buzz(8); Sfx.play('tap'); select(null); nameSheet(); open('name'); }; $('#heroNameIn').oninput = e => { S.heroName = e.target.value.replace(/\s+/g, ' ').trimStart().slice(0, 18); renderName(); save(); }; $('#heroNameIn').onchange = e => { S.heroName = S.heroName.trim(); e.target.value = S.heroName; renderName(); save(); }; $('#myNameIn').oninput = e => { if (S.me < 0) return; S.players[S.me].name = e.target.value.trim().slice(0, 16) || `Jogador ${S.me + 1}`; renderName(); save(); const c = $('#meChips').children[S.me]; if (c) c.textContent = S.players[S.me].name; };
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); if (e.key === 'Escape') { ['pick', 'duplas', 'name', 'menu'].filter(isOpen).forEach(close); if (selected) select(null); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); if (e.key === 'Escape') { ['pick', 'duplas', 'name', 'menu', 'resumo'].filter(isOpen).forEach(close); if (selected) select(null); } });
 
 /* ---------------- menu ---------------- */
 const Wake = (() => { // tela sempre acesa
@@ -278,11 +316,11 @@ confirmBtn($('#mNew'), 'Tem certeza?', newGame); confirmBtn($('#mClear'), 'Tem c
 // instalado na Tela de Início: o iOS informa altura menor quando o app passa por baixo da barra de status
 (() => { if (!navigator.standalone) return; const p = el('div'); p.style.cssText = 'position:fixed;top:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top)'; document.body.append(p); const fit = () => { const under = p.offsetHeight > 0, por = innerHeight >= innerWidth, h = under ? Math.max(innerHeight, por ? screen.height : screen.width) : innerHeight; const st = document.documentElement.style; st.setProperty('--app-h', h + 'px'); st.setProperty('--st', `calc(env(safe-area-inset-top, 0px) + ${under ? 10 : 0}px)`); area(); }; fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 350)); })();
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
-buildSlots(); render(); sync(); new ResizeObserver(() => { if (selected) $('#insp').style.height = $('#dock').offsetHeight + 'px'; area(); }).observe(app);
+buildSlots(); render(); sync(); new ResizeObserver(() => { if (selected) $('#insp').style.minHeight = $('#dock').offsetHeight + 'px'; area(); }).observe(app);
 Stage.listeners.frame = () => { const t = $('#nameTag'); if (app.classList.contains('battle')) return; const p = Stage.screenOf(Stage.look.clone().set(0, Stage.topY + .15, 0)), w = t.offsetWidth, h = t.offsetHeight; t.style.opacity = selected ? 0 : 1; t.style.pointerEvents = selected ? 'none' : ''; const s = $('#stage').offsetTop; t.style.transform = `translate(${Math.round(p.x - w / 2)}px,${Math.round(Math.max(4, p.y - s - h))}px)`; };
 Stage.listeners.tap = () => { if (selected) { select(null); return; } if (isOpen('fight')) return; buzz(8); Stage.react('poke'); };
 function fail(e) { console.error(e); app.classList.remove('booting'); app.classList.add('no3d'); const gl = /WebGL/.test(e?.message); $('#fail').classList.remove('hidden'); $('#fail b').textContent = gl ? 'O 3D não ligou' : 'O 3D não carregou'; $('#fail p').textContent = gl ? 'Nada se perdeu. Jogue o app para fora da tela e abra de novo. Se repetir, reinicie o aparelho.' : 'Nada se perdeu e o contador funciona normalmente.'; $('#fail small').textContent = `${e?.message || e} · ${GL.note}`; renderSlots(); }
 GL.busy = () => { $('#boot small').textContent = 'Ligando o 3D…'; }; Stage.listeners.fail = fail; $('#failBtn').onclick = () => { GL.retry(); saveNow(); location.reload(); };
 const ready = Stage.init($('#gl')).then(() => { Stage.tray.onHit = k => Sfx.knock(k); area(); render(); app.classList.remove('booting'); }).catch(fail);
 document.fonts?.ready.then(area);
-globalThis.Munchkin = { get S() { return S; }, R, Stage, Sfx, render, select, changeLevel, openFight, openFlee, openSteal, victory, died, flipCoin, newGame, ready, tierOf, winCheck, get flee() { return F; } };
+globalThis.Munchkin = { get S() { return S; }, R, undo, Stage, Sfx, render, select, changeLevel, openFight, openFlee, openSteal, victory, died, flipCoin, newGame, ready, tierOf, winCheck, get flee() { return F; } };

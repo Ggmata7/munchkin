@@ -320,3 +320,32 @@ h3{font:400 27px/1.1 Lilita;color:#ffe3a0;text-shadow:0 2px 0 #2b1408}
 }
 @media (max-width:340px){.cnt{padding:4px 4px 4px 7px;grid-template-columns:minmax(0,1fr) 31px 24px 31px!important}.cnt button{width:31px}.cnt span,#dcMods .cnt span{font-size:10px;letter-spacing:-.4px}#dcMods .cnt{padding-left:5px;grid-template-columns:minmax(0,1fr) 29px 24px 29px!important}#dcMods .cnt button{width:29px}.lvl{padding:0 3px}.lvl .lvl-n small{font-size:9px}.lvl-n{min-width:30px}.rnd{width:32px}.lvl-n b{font-size:24px}.lvl small{font-size:10px}.act{font-size:9.5px}.idc b{font-size:13.5px}.idc>i{display:none}.fh{grid-template-columns:1fr 40px 1fr;padding-left:10px}.side{padding:5px 9px}.side b{font-size:27px}.side small{font-size:11px}.vs{font-size:28px}.mb{gap:4px}.mb button{font-size:15px}.dp .two,.outs{gap:8px}.cta{font-size:15.5px}.cta i{font-size:18px}.tg{font-size:11.5px}.tg i{display:none}.in-step{grid-template-columns:38px 48px 1fr 48px 38px}#inVal{font-size:36px}}
 @media (prefers-reduced-motion:reduce){.layer,.ovl,.sheet,.team.in,.wt{animation:none}}
+/* ---- desfazer, nomes de cartas e resumo ---- */
+#btnUndo{font-size:23px}
+#btnUndo:disabled{opacity:.35;filter:saturate(.4)}
+#inNameBtn{display:flex;align-items:center;gap:7px;max-width:100%;height:38px;text-align:left}
+#inNameBtn b{min-width:0}
+#inNameBtn i{flex:none;font-size:15px;color:#9f8dc9}
+#inNameIn{display:none;width:100%;height:38px;margin-top:1px;border-radius:11px;background:#140c26;box-shadow:inset 0 0 0 2px var(--gold);padding:0 11px;font:400 21px/1 Lilita;color:#fff}
+#inNameIn::placeholder{color:#7d6da3}
+.in-t.edit #inNameBtn{display:none}
+.in-t.edit #inNameIn{display:block}
+#inList{margin:0 -14px;padding:0 14px;min-height:36px}
+#inList .chip{height:36px;padding:0 13px}
+#inList .chip b{color:#ffd889;font:400 16px/1 Lilita}
+#inList .chip span{max-width:130px;overflow:hidden;text-overflow:ellipsis}
+#inList .chip.sel{background:linear-gradient(#ffd566,#e9962a);color:#4a2108;box-shadow:inset 0 1px 0 #fff1b8,0 2px 0 #7a3d0b}
+#inList .chip.sel b{color:#4a2108}
+#inList .xr{padding:0 10px;color:#f19aa6}
+#inList .xr i{color:#f19aa6;font-size:15px}
+#inList .xn{background:none;box-shadow:inset 0 0 0 1.5px #8a74bb;border:0;color:#ffe2a0}
+#inList .xn i{font-size:14px}
+.tip small.il{display:block;margin-top:5px;font-size:13px;line-height:1.35;color:#6a5480}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats .st{background:#1a1130;box-shadow:inset 0 0 0 1.5px #57447f;border-radius:14px;padding:9px 4px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.stats .st i{font-size:20px;color:#ffd889}
+.stats .st b{font:400 24px/1.05 Lilita;color:#fff;text-shadow:0 2px 0 #120923}
+.stats .st small{font:800 11.5px/1.1 Nunito;color:#b7a8d8}
+#resumo .stats{margin-bottom:12px}
+#mStats{width:100%;margin-bottom:10px}
+@media (max-height:700px){#win .stats .st{padding:6px 3px 5px}#win .stats .st i{display:none}#win .stats .st b{font-size:20px}}

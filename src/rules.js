@@ -50,22 +50,32 @@ export const TEAM_NAMES = ['Saqueadores da Ceia','Paladinos do Espumante','Traid
 /* ---------- estado ---------- */
 export const STORE = 'munchkin3d_companion_v2';
 export const clone = o => JSON.parse(JSON.stringify(o));
-export function freshSlots(){ const s={}; SLOT_KEYS.forEach(k=>s[k]={b:0,on:true,big:false}); s.mount.flee=0; return s; }
+export function freshSlots(){ const s={}; SLOT_KEYS.forEach(k=>s[k]={b:0,on:true,big:false,n:''}); s.mount.flee=0; s.extras.list=[]; return s; }
+// Acessórios: vários itens, cada um com nome e bônus; o espaço vale a soma
+export const EXTRA_MAX = 30, EXTRAS_MAX = 12;
+export const syncExtras = () => { const x=S.slots.extras; x.b=Math.min(99, x.list.reduce((a,e)=>a+e.b,0)); return x.b; };
+export const freshStats = () => ({ t0:Date.now(), t1:0, wins:0, deaths:0, flees:0, curses:0, maxPow:1, maxLvl:1, part:0 });
 export const freshCombat = () => ({ helper:0, mod:0, monster:1, fleeMod:0 });
-export const freshChar = () => ({ level:1, gender:'M', curse:false, races:['human'], classes:['none'], halfBreed:false, superMunchkin:false, twoHanded:false, slots:freshSlots() });
+export const freshChar = () => ({ level:1, gender:'M', curse:false, races:['human'], classes:['none'], halfBreed:false, superMunchkin:false, twoHanded:false, slots:freshSlots(), stats:freshStats() });
 export const freshState = () => Object.assign(freshChar(), { players:clone(DEFAULT_PLAYERS), teams:[], myTeam:null, combat:freshCombat(), epic:false, heroName:'', me:-1 });
 export function loadState(){
+  try{ const raw = localStorage.getItem(STORE); return raw ? sanitize(JSON.parse(raw)) : freshState(); }catch(e){ return freshState(); }
+}
+// confere cada campo de um estado vindo do aparelho (partida salva ou passo de desfazer)
+export function sanitize(p){
   const base = freshState();
   try{
-    const raw = localStorage.getItem(STORE);
-    if(!raw) return base;
-    const p = JSON.parse(raw);
     if(!p || typeof p!=='object') return base;
     const st = Object.assign(base, p);
     // cada campo é conferido: um valor estranho no aparelho não pode derrubar o app nem virar texto nas contas
     const ps = (p.slots && typeof p.slots==='object') ? p.slots : {};
     st.slots = freshSlots();
-    SLOT_KEYS.forEach(k=>{ const o=ps[k]&&typeof ps[k]==='object'?ps[k]:{}, s=st.slots[k]; s.b=Math.min(30,Math.max(0,parseInt(o.b)||0)); s.on=o.on!==false; s.big=!!o.big && BIG_KEYS.includes(k); });
+    SLOT_KEYS.forEach(k=>{ const o=ps[k]&&typeof ps[k]==='object'?ps[k]:{}, s=st.slots[k]; s.b=Math.min(30,Math.max(0,parseInt(o.b)||0)); s.on=o.on!==false; s.big=!!o.big && BIG_KEYS.includes(k); s.n=cleanName(o.n); });
+    // acessórios: versões antigas guardavam só um número, que vira o primeiro acessório
+    const ox = ps.extras && typeof ps.extras==='object' ? ps.extras : {}, xs = st.slots.extras;
+    if(Array.isArray(ox.list)) xs.list = ox.list.filter(e=>e&&typeof e==='object').slice(0,EXTRAS_MAX).map(e=>({ n:cleanName(e.n), b:Math.min(EXTRA_MAX,Math.max(0,parseInt(e.b)||0)) }));
+    else if(xs.b>0) xs.list = [{ n:xs.n, b:xs.b }];
+    xs.n=''; xs.b=Math.min(99, xs.list.reduce((a,e)=>a+e.b,0));
     st.slots.mount.flee=Math.max(-3,Math.min(3,parseInt(ps.mount&&ps.mount.flee)||0));
     st.races = (Array.isArray(p.races)?p.races:['human']).filter(r=>Object.hasOwn(RACES,r)).slice(0,2); if(!st.races.length) st.races=['human'];
     st.classes = (Array.isArray(p.classes)?p.classes:['none']).filter(c=>Object.hasOwn(CLASSES,c)).slice(0,2); if(!st.classes.length) st.classes=['none'];
@@ -79,15 +89,42 @@ export function loadState(){
     if(!Array.isArray(st.players) || st.players.length<PLAYERS_MIN || st.players.length>PLAYERS_MAX) st.players = clone(DEFAULT_PLAYERS);
     st.players = st.players.map((p,i)=>({ name:String((p&&p.name&&p.name!==OLD_DEFAULT_NAMES[i])?p.name:`Jogador ${i+1}`).slice(0,16), g:p&&Object.hasOwn(GROUPS,p.g)?p.g:'cousin' }));
     st.heroName = String(p.heroName||'').slice(0,18);
+    const t=p.stats&&typeof p.stats==='object'?p.stats:{}, n0=(v,hi)=>Math.min(hi,Math.max(0,parseInt(v)||0)), now=Date.now();
+    st.stats = { t0: Number.isFinite(t.t0)&&t.t0>0&&t.t0<=now ? t.t0 : now, t1: Number.isFinite(t.t1)&&t.t1>0&&t.t1<=now ? t.t1 : 0, wins:n0(t.wins,9999), deaths:n0(t.deaths,9999), flees:n0(t.flees,9999), curses:n0(t.curses,9999), maxPow:n0(t.maxPow,9999), maxLvl:Math.min(20,Math.max(1,parseInt(t.maxLvl)||1)), part: p.stats ? (t.part?1:0) : 1 }; // part: partida que começou antes do resumo existir
     st.me = Number.isInteger(p.me) && p.me>=0 && p.me<st.players.length ? p.me : -1;
     return st;
   }catch(e){ return freshState(); }
 }
+const cleanName = v => typeof v==='string' ? v.replace(/\s+/g,' ').trim().slice(0,24) : '';
 export let S = loadState();
 export const setState = s => { S = s; };
+/* ---------- desfazer ----------
+   Cada mudança no personagem ou na partida vira um passo. Toques seguidos (segurar o +, digitar um nome) viram um passo só.
+   Nomes de jogadores, duplas e o nome do herói ficam de fora: desfazer não apaga o que foi digitado no sorteio. */
+export const UNDO_STORE = 'munchkin3d_undo_v1', UNDO_MAX = 40, UNDO_GAP = 900;
+const NOT_UNDONE = ['players','teams','myTeam','heroName','me'];
+// a hora da vitória (t1) também fica de fora: marcar o fim do jogo não é um toque do jogador
+const snap = () => JSON.stringify(S, (k,v) => NOT_UNDONE.includes(k) || k==='t1' ? undefined : v);
+const H = { stack:[], cur:null, at:0, hold:0 };
+try{ const u = JSON.parse(localStorage.getItem(UNDO_STORE)||'null'); if(u && Array.isArray(u.stack) && u.cur===snap()) H.stack = u.stack.filter(x=>typeof x==='string').slice(-UNDO_MAX); }catch(e){}
+H.cur = snap();
+function track(){
+  const now = snap(); if(now===H.cur) return;
+  if(!H.hold && Date.now()-H.at > UNDO_GAP){ H.stack.push(H.cur); if(H.stack.length>UNDO_MAX) H.stack.shift(); }
+  H.cur = now; H.at = Date.now();
+}
+// ações compostas (vencer, morrer, fugir) viram um passo só, mesmo com animação no meio
+export const undoBegin = () => { track(); H.stack.push(H.cur); if(H.stack.length>UNDO_MAX) H.stack.shift(); H.hold++; };
+export const undoEnd = () => { track(); H.hold = Math.max(0, H.hold-1); H.at = 0; };
+export const canUndo = () => H.stack.length > 0;
+export function undo(){
+  track(); if(!H.stack.length) return null;
+  const prev = S, back = JSON.parse(H.stack.pop()), keep = {}; NOT_UNDONE.forEach(k => keep[k] = prev[k]);
+  S = sanitize(Object.assign({}, back, keep)); if(S.level >= (S.epic?20:10)) S.stats.t1 = prev.stats.t1; H.cur = snap(); H.at = 0; saveNow(); return prev;
+}
 let saveTimer = null;
-export const saveNow = () => { try{ localStorage.setItem(STORE, JSON.stringify(S)); }catch(e){} };
-export const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 120); };
+export const saveNow = () => { track(); try{ localStorage.setItem(STORE, JSON.stringify(S)); localStorage.setItem(UNDO_STORE, JSON.stringify({ cur:H.cur, stack:H.stack })); }catch(e){} };
+export const save = () => { track(); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 120); };
 
 /* ---------- contas ---------- */
 export const hasRace  = r => S.races.includes(r);
