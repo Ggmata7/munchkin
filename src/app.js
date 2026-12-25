@@ -1,5 +1,5 @@
 // Interface do app: telas, toques e textos. As contas ficam em rules.js e o 3D em gfx/stage.js.
-import { ICONS } from './icons.gen.js'; import { Sfx } from './sfx.js'; import { Stage } from './gfx/stage.js'; import { GL } from './gfx/gl.js'; import { tierOf } from './gfx/gear.js'; import * as R from './rules.js';
+import { ICONS } from './icons.gen.js'; import { Sfx } from './sfx.js'; import { Stage } from './gfx/stage.js'; import { GL } from './gfx/gl.js'; import { tierOf } from './gfx/gear.js'; import { roles } from './gfx/classes.js'; import { mountKind } from './gfx/mounts.js'; import * as R from './rules.js';
 import { S, RACES, CLASSES, EPIC_RACES, EPIC_CLASSES, SLOT_KEYS, BIG_KEYS, save, saveNow, clone, hasRace, hasClass, maxLevel, killLockAt, isEpic, handLocked, equipTotal, packedCount, bigCount, bigLimit, power, heroCombat, winsNow, steedOn, hirelingOn, steedMod, fleeBase, sgn } from './rules.js';
 
 const $ = s => document.querySelector(s), app = $('#app');
@@ -21,8 +21,18 @@ const ITEM = {
   hand2: { none:'Escudo de madeira', warrior:'Escudo', wizard:'Orbe', cleric:'Escudo sagrado', thief:'Adaga da outra mão', bard:'Pandeiro' },
   mount: { horse:'Cavalo', dragon:'Dragão', panther:'Pantera' },
 };
-const mountType = c => c === 'wizard' ? 'dragon' : c === 'thief' ? 'panther' : 'horse';
-const itemName = k => { const c = S.classes[0], c2 = S.classes[1] || c; return k === 'head' ? ITEM.head[c2] : k === 'hand2' ? ITEM.hand2[c2] : k === 'hand1' ? (S.twoHanded ? ITEM.two : ITEM.hand1)[c] : k === 'armor' ? ITEM.armor[c] : k === 'mount' ? ITEM.mount[mountType(c)] : { boots:'Botas', extras:'Acessórios', hireling:'Seguidor' }[k]; };
+// Super Munchkin: a peça leva o nome das duas classes [cabeça, armadura, mão 1, duas mãos, mão 2]
+const DUO = {
+  'warrior+wizard': ['Elmo com chapéu de mago', 'Armadura arcana', 'Espada arcana', 'Montante arcano', 'Escudo arcano'], 'cleric+warrior': ['Elmo sagrado', 'Armadura sagrada', 'Espada sagrada', 'Montante sagrado', 'Escudo sagrado'],
+  'thief+warrior': ['Capuz de guerra', 'Armadura sombria', 'Espada sombria', 'Montante sombrio', 'Adaga de guerra'], 'bard+warrior': ['Elmo de plumas', 'Armadura de gala', 'Alaúde e espada', 'Alaúde grande e espada', 'Escudo'],
+  'cleric+wizard': ['Chapéu sagrado', 'Vestes arcanas', 'Varinha sagrada', 'Cajado sagrado', 'Escudo arcano'], 'thief+wizard': ['Chapéu sombrio', 'Manto sombrio', 'Adaga arcana', 'Par de adagas arcanas', 'Orbe sombrio'],
+  'bard+wizard': ['Chapéu de mago com pluma', 'Manto de gala', 'Alaúde e cajado', 'Alaúde grande e cajado', 'Pandeiro'], 'cleric+thief': ['Capuz sagrado', 'Traje sagrado', 'Maça sombria', 'Martelo sombrio', 'Adaga sagrada'],
+  'bard+cleric': ['Mitra com pluma', 'Vestes de gala', 'Alaúde e maça', 'Alaúde grande e maça', 'Escudo sagrado'], 'bard+thief': ['Chapéu e máscara', 'Gibão sombrio', 'Alaúde e adaga', 'Alaúde grande e adaga', 'Adaga do cinto'],
+};
+const itemName = k => {
+  const r = roles(S.classes), d = DUO[r.key], staff = r.hand1 === 'wizard' && tierOf(S.slots.hand1.b) >= 4; if (k === 'mount') return ITEM.mount[mountKind(r.mount)]; if (!ITEM[k]) return { boots: 'Botas', extras: 'Acessórios', hireling: 'Seguidor' }[k];
+  if (d) return d[k === 'head' ? 0 : k === 'armor' ? 1 : k === 'hand2' ? 4 : S.twoHanded || staff ? 3 : 2]; return k === 'hand1' ? (S.twoHanded || staff ? ITEM.two : ITEM.hand1)[r.hand1] : ITEM[k][r[k]];
+};
 const SLOT_ICON = { head:'barbute', armor:'breastplate', boots:'boots', hand1:'broadsword', hand2:'shield', extras:'gem-pendant', mount:'horse-head', hireling:'backpack' };
 const LAYOUT = { colL: ['head', 'armor', 'boots', 'mount'], colR: ['hand1', 'hand2', 'extras', 'hireling'] };
 const cname = (d, g = S.gender) => g === 'F' ? d.f : d.n;
@@ -67,7 +77,7 @@ function buildSlots() {
 function select(k) { selected = k; hideTip(); app.classList.toggle('item', !!k); $('#insp').setAttribute('aria-hidden', !k); if (k) { $('#insp').style.height = $('#dock').offsetHeight + 'px'; renderInsp(); } Stage.focus(k && !(k === 'mount' && !steedOn()) && !(k === 'hireling' && !hirelingOn()) ? k : null); renderSlots(); area(); }
 function renderSlots() {
   const cfg = visual(); SLOT_KEYS.forEach(k => {
-    const e = slotEls[k], s = S.slots[k], lock = k === 'hand2' && handLocked(), t = lock ? 0 : tierOf(s.b); e.dataset.tier = t; e.className = 'slot' + (t ? '' : ' empty') + (s.b > 0 && !s.on ? ' packed' : '') + (lock ? ' locked' : '') + (selected === k ? ' sel' : ''); const mi = { horse:'horse-head', dragon:'dragon-head', panther:'saber-toothed-cat-head' }[mountType(S.classes[0])];
+    const e = slotEls[k], s = S.slots[k], lock = k === 'hand2' && handLocked(), t = lock ? 0 : tierOf(s.b); e.dataset.tier = t; e.className = 'slot' + (t ? '' : ' empty') + (s.b > 0 && !s.on ? ' packed' : '') + (lock ? ' locked' : '') + (selected === k ? ' sel' : ''); const mi = { horse:'horse-head', dragon:'dragon-head', panther:'saber-toothed-cat-head' }[mountKind(roles(S.classes).mount)];
     const ic = lock ? 'two-handed-sword' : k === 'mount' ? mi : SLOT_ICON[k], i = e.querySelector('i'), n = t && !app.classList.contains('no3d') ? '' : ic; if (i.dataset.n !== n) { i.dataset.n = n; i.innerHTML = n && icon(n); } e.querySelector('.v').textContent = '+' + s.b; e.querySelector('.t').textContent = ROMAN[t]; e.querySelector('.f').innerHTML = (s.b > 0 && !s.on ? icoS('knapsack') : '') + (s.b > 0 && s.big ? icoS('weight') : ''); e.setAttribute('aria-label', `${itemName(k)}: ${s.b ? '+' + s.b : 'vazio'}`);
     const cv = e.querySelector('canvas'); if (!t) cv.classList.remove('ready'); if (Stage.ok) Stage.itemThumb(cv, k, lock ? { ...cfg, slots: { ...cfg.slots, hand2: { b: 0 } } } : { ...cfg, slots: { ...cfg.slots, [k]: { ...s, on: true } } });
   });

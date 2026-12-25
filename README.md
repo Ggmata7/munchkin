@@ -13,6 +13,7 @@ No iPhone: abra o link no Safari → Compartilhar → Adicionar à Tela de Iníc
 | `src/rules.js` | regras, estado salvo e contas; não depende do visual |
 | `src/app.js`, `src/index.html`, `src/style.css` | telas |
 | `src/gfx/` | palco 3D (three.js): herói, equipamentos por classe e grau, montarias, monstros, dado, câmera |
+| `src/gfx/classes.js` | traje próprio de cada classe e como duas classes se combinam (Super Munchkin) |
 | `src/sfx.js` | sons |
 | `assets/` | modelos, cenários e sons prontos |
 | `tools/build.mjs` | junta tudo em `index.html` |
