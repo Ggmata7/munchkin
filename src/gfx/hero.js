@@ -1,5 +1,5 @@
 // O herói: corpo com esqueleto, cabeça da raça, itens por slot e animação.
-import * as THREE from 'three'; import { Lib } from './lib.js'; import { Atlas, heroMaterial } from './atlas.js';
+import * as THREE from 'three'; import { Lib } from './lib.js'; import { Atlas, heroMaterial, COLS, ROWS } from './atlas.js';
 import { buildItem, bodyPal, bodySet, tierOf, shieldAt } from './gear.js'; import { buildHead } from './heads.js'; import { roles } from './classes.js';
 import { warp } from './geo.js';
 const S = Math.sin, C = Math.cos, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), I4 = new THREE.Matrix4();
@@ -10,6 +10,17 @@ const femCache = {}; const fem = n => femCache[n] ||= (() => { const g = Lib.geo
   else if (/Arm/.test(n)) warp(g, p => { const x = Math.abs(p.x), k = x > .7 ? .9 : .84; p.y = 1.11 + (p.y - 1.11) * k; p.z *= k; });
   else warp(g, p => { const s = Math.sign(p.x) * .17; p.x = s + (p.x - s) * .9; p.z = p.y > .16 ? p.z * .9 : p.z * .95; });
   return g; })();
+// ajustes no corpo da KayKit: o livro do cinto sai de baixo da saia do manto e a roseta dá lugar à águia do peito
+const dressed = {}; const dress = (n, F, t) => { const g0 = F ? fem(n) : Lib.geo[n], k = n === 'MBody' ? 'livro' : n === 'KBody' && t >= 3 ? 'águia' : ''; return k ? dressed[n + F + k] ||= (() => {
+  const g = g0.clone(), p = g.attributes.position.clone(), u = g.attributes.uv, cell = i => Math.floor(u.getY(i) * ROWS) * COLS + Math.floor(u.getX(i) * COLS); g.setAttribute('position', p);
+  if (k === 'livro') for (let i = 0; i < p.count; i++) { const c = cell(i); if (c === 80 || c === 82 || c === 67 && p.getX(i) > .14) { const d = .045 + .085 * Math.max(0, .82 - p.getY(i)) / .27; p.setX(i, p.getX(i) + d * .66); p.setZ(i, p.getZ(i) + d * .75); } }
+  else { const ix = g.index.array, o = []; for (let i = 0; i < ix.length; i += 3) { const c = cell(ix[i]); if (c !== 40 && c !== 41) o.push(ix[i], ix[i + 1], ix[i + 2]); }
+    const key = i => [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 500)).join(), E = new Map(); for (let i = 0; i < o.length; i += 3) for (let j = 0; j < 3; j++) { const a = o[i + j], b = o[i + (j + 1) % 3], r = key(b) + '|' + key(a); if (!E.delete(r)) E.set(key(a) + '|' + key(b), [a, b]); } // sobra a borda do vão: tampa com a própria chapa do peito
+    const next = new Map(); for (const [a, b] of E.values()) if (p.getY(a) > .75 && p.getY(a) < 1.13 && p.getZ(a) > .1 && p.getX(a) < 0) next.set(key(b), [b, a]);
+    const used = new Set(o); while (next.size) { const [k0, e0] = next.entries().next().value, loop = []; for (let k = k0, e = e0; e; e = next.get(k)) { next.delete(k); loop.push(e[0]); k = key(e[1]); } const n0 = g.attributes.position.count; for (const a of Object.keys(g.attributes)) { const A = g.attributes[a], z = A.itemSize, d = new A.array.constructor(A.array.length + loop.length * z); d.set(A.array); loop.forEach((v, i) => { for (let j = 0; j < z; j++) d[(n0 + i) * z + j] = A.array[v * z + j]; if (a === 'normal') { const m = new THREE.Vector3(), w = new THREE.Vector3(), k = key(v); for (const j of used) if (key(j) === k) m.add(w.fromBufferAttribute(A, j)); d.set(m.normalize().toArray(), (n0 + i) * 3); } }); g.setAttribute(a, new THREE.BufferAttribute(d, z)); }
+      for (let i = 1; i < loop.length - 1; i++) o.push(n0, n0 + i, n0 + i + 1); }
+    g.setIndex(o); }
+  return g; })() : g0; };
 
 export class Item { // um equipamento com a própria paleta (também usado nas miniaturas)
   constructor(slot, cls, t, race, two, mix) { const d = buildItem(slot, cls, t, race, two, mix); this.hide = d.hide; this.parts = d.parts; this.at = new Atlas().paint(d.pal); this.mat = heroMaterial(this.at); this.t = t; }
@@ -38,7 +49,7 @@ export class Hero {
     for (const k in T) { const kc = R[k], mix = R.mix(k), trait = k === 'armor' && !T[k] && kc !== 'none', on = T[k] || trait, sg = on ? [kc, mix, T[k], race, k === 'hand1' && c.twoHanded].join() : ''; if (this.sig[k] === sg) continue; const had = this.sig[k] !== undefined; this.sig[k] = sg; this.clear(k); if (on) { this.equip(k, new Item(k, kc, T[k], race, k === 'hand1' && c.twoHanded, mix), kc); if (had) changed.push(k); } }
     // corpo
     const bs = [R.key, T.armor, race, c.gender, T.boots > 0].join(); if (this.sig.body !== bs) { this.sig.body = bs; this.setBody(R.body, T.armor, race, c.gender); }
-    const hd = this.slots.head?.item.hide || {}, hs = [c.races, c.gender, hd.hair, hd.flat, hd.mask, hd.brim].join(); if (this.sig.headG !== hs) { this.sig.headG = hs; this.setHead(c.races, c.gender, hd); }
+    const hd = { ...this.slots.head?.item.hide, fall: (race === 'elf' || race === 'human' && c.gender === 'F') && this.slots.armor?.item.hide.fall || 0 }, hs = [c.races, c.gender, hd.hair, hd.flat, hd.mask, hd.brim, hd.chin, hd.fall].join(); if (this.sig.headG !== hs) { this.sig.headG = hs; this.setHead(c.races, c.gender, hd); }
     changed.forEach(k => this.pop(k)); return changed;
   }
   // sobe na montaria (ou desce)
@@ -48,14 +59,14 @@ export class Hero {
     const objs = item.parts.map(p => { const o = mesh(p.geo, item.mat);
       if (p.bone === 'handslotr' || p.bone === 'handslotl' || p.bone === 'shield') { if (p.bone === 'shield') o.position.set(...shieldAt(item.t)); const g = new THREE.Group(); g.userData.hold = k === 'hand1' && kc === 'wizard' ? 'staff' : p.bone; g.add(o); this.bones[p.bone === 'shield' ? 'handslotl' : p.bone].add(g); return g; }
       if (p.bone === 'chestLute') { const g = new THREE.Group(); g.position.set(-.04, .8, .56); g.rotation.set(-.12, .1, -1.0); g.scale.setScalar(.92); o.position.y = -.12; g.add(o); const w = new THREE.Group(); w.add(g); this.mount('spine', w); return w; }
-      if (p.bone === 'hipBell') { const g = new THREE.Group(); g.position.set(-.45, .44, .1); g.rotation.set(0, -1.25, .1); g.add(o); const w = new THREE.Group(); w.add(g); this.mount('hips', w); return w; }
+      if (p.bone === 'hipBell') { const g = new THREE.Group(); g.position.set(-.45, .5, .1); g.rotation.set(0, -1.25, .1); g.add(o); const w = new THREE.Group(); w.add(g); this.mount('hips', w); return w; }
       const sl = SLING[p.bone]; if (sl) { const w = new THREE.Group(), g = new THREE.Group(); for (const f of p.bone.startsWith('sling2') && sl[3] !== 'hips' ? [0, Math.PI] : [0]) { const q = f ? mesh(p.geo, item.mat) : o, d = new THREE.Group(); d.rotation.y = f; d.add(q); g.add(d); } g.position.set(...sl[0]); g.rotation.set(...sl[1]); g.scale.setScalar(sl[2]); w.add(g); return this.mount(sl[3], w); }
       return this.mount(p.bone, o); });
     this.slots[k] = { item, objs };
   }
   setBody(cls, t, race, g) {
     this.body.forEach(o => o.removeFromParent()); this.body = []; const set = bodySet(cls, t), F = g === 'F';
-    for (const p of ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight']) { const n = set + p, m = new THREE.SkinnedMesh(F ? fem(n) : Lib.geo[n], this.bodyMat); m.bind(this.skeleton, I4); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.scaler.add(m); this.body.push(m); }
+    for (const p of ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight']) { const n = set + p, m = new THREE.SkinnedMesh(dress(n, F, t), this.bodyMat); m.bind(this.skeleton, I4); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.scaler.add(m); this.body.push(m); }
     this.bodySetName = set; if (this.headD) this.paintBody();
   }
   setHead(races, g, hide) {
@@ -89,8 +100,8 @@ export class Hero {
   shieldPose() {}
   spread(n, g) { const b = this.bones['upperleg' + n]; b.parent.updateWorldMatrix(true, false); const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()), rq = this.scaler.getWorldQuaternion(new THREE.Quaternion()), ax = V(0, 0, 1).applyQuaternion(rq), q = new THREE.Quaternion().setFromAxisAngle(ax, g * .75), ax2 = V(1, 0, 0).applyQuaternion(rq); q.multiply(new THREE.Quaternion().setFromAxisAngle(ax2, .75)); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); }
   holdPose(dt) {
-    const w = this.busy || this.riding ? 0 : 1; this.hp = (this.hp ?? w) + (w - (this.hp ?? w)) * Math.min(1, dt * 9 || 1);
-    for (const k of ['hand1', 'hand2']) { const s = this.slots[k]; if (!s) continue; for (const o of s.objs) { const h = o.userData.hold; if (!h) continue; const two = k === 'hand1' && this.cfg.twoHanded && ['warrior', 'none', 'cleric'].includes(this.R.hand1); if (two) { o.quaternion.identity(); continue; } o.quaternion.identity().slerp(HOLD[h] || HOLD.none, this.hp); } }
+    const w = this.busy ? 0 : 1, H = this.riding ? HOLD.ride : HOLD; this.hp = (this.hp ?? w) + (w - (this.hp ?? w)) * Math.min(1, dt * 9 || 1);
+    for (const k of ['hand1', 'hand2']) { const s = this.slots[k]; if (!s) continue; for (const o of s.objs) { const h = o.userData.hold; if (!h) continue; const two = k === 'hand1' && this.cfg.twoHanded && ['warrior', 'none', 'cleric'].includes(this.R.hand1); if (two && !this.riding) { o.quaternion.identity(); continue; } o.quaternion.identity().slerp(H[h] || HOLD.none, this.hp); } }
   }
   // alaúde: braços por cinemática inversa de dois ossos
   strum(t) { this.rig.updateMatrixWorld(true); const L = this.bones.spine; const loc = (x, y, z) => V(x, y, z).applyMatrix4(Lib.rest.spine.clone().invert()).applyMatrix4(L.matrixWorld); const b = Math.sin(t * 7.5) * .035; this.ik('r', loc(-.1 + b * .4, .74 + b, .78), loc(-.9, .55, .1)); this.ik('l', loc(.56 + Math.sin(t * 1.3) * .05, 1.08 + Math.sin(t * 1.3) * .035, .66), loc(1.0, .5, .2)); }
@@ -106,9 +117,11 @@ const PI2 = Math.PI * 2, eq = (x, y, z) => new THREE.Quaternion().setFromEuler(n
 export const HOLD = { none: eq(0, 0, 0) };
 // calcula, uma vez, como girar cada encaixe para a pose de vitrine a partir do descanso
 function calibrate() {
-  const r = Lib.newRig(), mx = new THREE.AnimationMixer(r.rig); mx.clipAction(Lib.clips.Idle).play(); mx.setTime(.2); r.rig.updateMatrixWorld(true);
-  const want = (bone, up, face) => { const y = V(...up).normalize(), z = V(...face); z.addScaledVector(y, -z.dot(y)).normalize(); const x = V().crossVectors(y, z), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); return r.bone(bone).getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q); };
-  HOLD.handslotr = want('handslotr', [-.42, .86, .28], [.1, 0, 1]); HOLD.staff = want('handslotr', [-.6, .84, .3], [.1, 0, 1]); HOLD.handslotl = want('handslotl', [.42, .86, .28], [-.1, 0, 1]); HOLD.shield = want('handslotl', [.06, 1, -.05], [.42, 0, .9]);
+  const pose = clip => { const r = Lib.newRig(), mx = new THREE.AnimationMixer(r.rig); mx.clipAction(Lib.clips[clip]).play(); mx.setTime(.2); r.rig.updateMatrixWorld(true);
+    return (bone, up, face) => { const y = V(...up).normalize(), z = V(...face); z.addScaledVector(y, -z.dot(y)).normalize(); const x = V().crossVectors(y, z), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); return r.bone(bone).getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q); }; };
+  const on = pose('Idle'), up = pose('Sit_Chair_Idle');
+  HOLD.handslotr = on('handslotr', [-.44, .74, .5], [.1, 0, 1]); HOLD.staff = on('handslotr', [-.6, .84, .3], [.1, 0, 1]); HOLD.handslotl = on('handslotl', [.44, .74, .5], [-.1, 0, 1]); HOLD.shield = on('handslotl', [.06, 1, -.05], [.42, 0, .9]);
+  HOLD.ride = { handslotr: up('handslotr', [-.5, .85, .22], [.1, 0, 1]), staff: up('handslotr', [-.55, .85, .2], [.1, 0, 1]), handslotl: up('handslotl', [.5, .85, .22], [-.1, 0, 1]) }; // montado, a arma fica erguida ao lado, longe do pescoço da montaria
 }
 export const slotsAt = b => Object.fromEntries(['head', 'armor', 'boots', 'hand1', 'hand2'].map(k => [k, { b, on: true }]));
 export const previewMat = () => null;

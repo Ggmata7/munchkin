@@ -36,10 +36,40 @@ export function tube(pts, rs, seg = 18, rad8 = 10, ry = 1, twist = 0) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 export function warp(g, fn) { const a = g.attributes.position, p = V(0, 0, 0); for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i); fn(p); a.setXYZ(i, p.x, p.y, p.z); } a.needsUpdate = true; g.userData.w = 1; return g; }
+// a deformação às vezes vira a peça do avesso (volume com sinal negativo); aí a ordem dos vértices volta ao lado certo
+function outward(g) {
+  g.computeBoundingBox(); const p = g.attributes.position, ix = g.index, c = g.boundingBox.getCenter(V(0, 0, 0)), A = V(0, 0, 0), B = V(0, 0, 0), D = V(0, 0, 0); let v = 0;
+  for (let i = 0; i < ix.count; i += 3) { A.fromBufferAttribute(p, ix.getX(i)).sub(c); B.fromBufferAttribute(p, ix.getX(i + 1)).sub(c); D.fromBufferAttribute(p, ix.getX(i + 2)).sub(c); v += A.dot(B.cross(D)); }
+  if (v < 0) for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, a); } return g;
+}
 // enrola uma peça plana (x,y) em volta de um cilindro/cone de raio R (eixo Y): serve para peças que abraçam cabeça e tronco
 export const wrap = (g, R, Rz = R, taper = 0) => warp(g, p => { const k = 1 + taper * p.y, a = p.x / R, r = 1 + p.z / R; p.x = Math.sin(a) * R * r * k; p.z = Math.cos(a) * Rz * r * k; });
 export const star = (n, R, r) => Array.from({ length: n * 2 }, (_, i) => { const a = i / (n * 2) * TAU + PI / 2, q = i % 2 ? r : R; return [Math.cos(a) * q, Math.sin(a) * q]; });
 export const mirror = pts => { const o = pts.slice(), f = pts.filter(p => typeof p[0] === 'number'); for (let i = f.length - 1; i >= 0; i--) if (Math.abs(f[i][0]) > 1e-6) o.push([-f[i][0], f[i][1]]); return o; };
+
+// raio contra malhas: a primeira superfície (de dentro para fora) ou, com far, a mais distante; 0 quando não bate em nada
+export function caster(...gs) {
+  const T = []; for (const g of gs) if (g) { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count; for (let i = 0; i < n; i++) { const k = ix ? ix.getX(i) : i; T.push(p.getX(k), p.getY(k), p.getZ(k)); } }
+  // quase todo raio sai do eixo da cabeça e nunca muda de direção vista de cima: basta olhar os triângulos daquela fatia
+  const N = 48, all = [], cut = Array.from({ length: N }, () => []); for (let i = 0; i < T.length; i += 9) { all.push(i); const a = [0, 3, 6].map(k => Math.atan2(T[i + k], T[i + k + 2])), w = d => d - Math.round(d / TAU) * TAU, d = [0, w(a[1] - a[0]), w(a[2] - a[0])], lo = Math.min(...d) - .002, hi = Math.max(...d) + .002, whole = hi - lo > 3 || [0, 3, 6].some(k => Math.hypot(T[i + k], T[i + k + 2]) < 1e-3), p = Math.floor((a[0] + lo) / TAU * N), q = Math.floor((a[0] + hi) / TAU * N); if (whole) cut.forEach(c => c.push(i)); else for (let k = p; k <= q; k++) cut[(k % N + N) % N].push(i); }
+  return (ox, oy, oz, x, y, z, far) => { let best = far ? 0 : 1e9; const L = ox || oz || Math.hypot(x, z) < 1e-6 ? all : cut[(Math.floor(Math.atan2(x, z) / TAU * N) % N + N) % N];
+    for (const i of L) { const ax = T[i], ay = T[i + 1], az = T[i + 2], ux = T[i + 3] - ax, uy = T[i + 4] - ay, uz = T[i + 5] - az, vx = T[i + 6] - ax, vy = T[i + 7] - ay, vz = T[i + 8] - az, px = y * vz - z * vy, py = z * vx - x * vz, pz = x * vy - y * vx, d = ux * px + uy * py + uz * pz; if (Math.abs(d) < 1e-10) continue;
+      const sx = ox - ax, sy = oy - ay, sz = oz - az, u = (sx * px + sy * py + sz * pz) / d; if (u < -1e-5 || u > 1.00001) continue; const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (x * qx + y * qy + z * qz) / d; if (v < -1e-5 || u + v > 1.00001) continue; const t = (vx * qx + vy * qy + vz * qz) / d; if (t > 1e-4 && (far ? t > best : t < best)) best = t; }
+    return best < 1e9 ? best : 0; };
+}
+// contorno de uma cabeça, elmo ou chapéu na altura y(a): raio de fora em cada ângulo, alisado. É nele que tiaras, tiras e coroas se apoiam
+export function rim(geos, y, out = .01, blur = 2) {
+  const N = 72, f = caster(...geos), raw = Array.from({ length: N }, (_, i) => { const a = i / N * TAU; return f(0, y(a), 0, Math.sin(a), 0, Math.cos(a), true) || .5; }), top = raw.map((_, i) => { let m = 0; for (let k = -blur; k <= blur; k++) m = Math.max(m, raw[(i + k + N) % N]); return m; }), R = top.map((_, i) => { let s = 0; for (let k = -blur; k <= blur; k++) s += top[(i + k + N) % N]; return s / (2 * blur + 1) + out; });
+  return a => { const t = ((a / TAU) % 1 + 1) % 1 * N, i = Math.floor(t); return R[i % N] + (R[(i + 1) % N] - R[i % N]) * (t - i); };
+}
+// aro fino apoiado no contorno
+export const loop = (b, r, y, t, role) => b.add(tube(Array.from({ length: 75 }, (_, i) => { const a = PI + (i - 1) / 72 * TAU; return [Math.sin(a) * r(a), y(a), Math.cos(a) * r(a)]; }), t, 144, 8), role);
+export const band = (b, r, y, h, th, role) => b.add(warp(lathe([[1, .5], [1, -.5], [0, -.5], [0, .5], [1, .5]], 72), p => { const a = Math.atan2(p.x, p.z), k = Math.hypot(p.x, p.z), q = r(a) + k * th; p.set(Math.sin(a) * q, y(a) + p.y * h, Math.cos(a) * q); }), role, null, null, null, { crease: 50 });
+// altura (z) da frente da malha em (x,y): assenta olhos, bochechas, boca e pedras direto na superfície
+const rows = new WeakMap(), rowsOf = g => { // triângulos separados por faixas de altura, para cada consulta olhar só os da sua
+  const a = g.attributes.position; let c = rows.get(a); if (c && c.v === a.version) return c.m; const m = new Map(), ix = g.index, n = ix ? ix.count : a.count; rows.set(a, { v: a.version, m });
+  for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].flatMap(k => { const j = ix ? ix.getX(i + k) : i + k; return [a.getX(j), a.getY(j), a.getZ(j)]; }); for (let r = Math.floor(Math.min(t[1], t[4], t[7]) * 40); r <= Math.floor(Math.max(t[1], t[4], t[7]) * 40); r++) m.has(r) ? m.get(r).push(t) : m.set(r, [t]); } return m; };
+export function surf(g, x, y) { let best = -9; for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of rowsOf(g).get(Math.floor(y * 40)) || []) { const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-9) continue; const u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d, v = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d, w = 1 - u - v; if (u < -1e-4 || v < -1e-4 || w < -1e-4) continue; best = Math.max(best, u * az + v * bz + w * cz); } return best; }
 
 export class Build {
   constructor() { this.l = []; this.st = [new THREE.Matrix4()]; }
@@ -48,7 +78,7 @@ export class Build {
     const m = new THREE.Matrix4().compose(V(...(p || [0, 0, 0])), _q.setFromEuler(_e.set(...(r || [0, 0, 0]))), s == null ? V(1, 1, 1) : typeof s === 'number' ? V(s, s, s) : V(...s)); this.st.push(this.st.at(-1).clone().multiply(m)); fn(this); this.st.pop(); return this; }
   // g: geometria; role: papel no atlas; crease: ângulo que ainda conta como superfície lisa
   add(g, role, p, r, s, o = {}) {
-    let q = g.clone(); if (!q.userData.flat && !g.userData.flat) { if (g.userData.w || g.type === 'LatheGeometry' || g.type === 'ExtrudeGeometry') { q.deleteAttribute('uv'); q.deleteAttribute('normal'); q = mergeVertices(q, 1e-4); q = toCreasedNormals(q, rad(o.crease ?? 38)); } else if (q.index) q = q.toNonIndexed(); }
+    let q = g.clone(); if (!q.userData.flat && !g.userData.flat) { if (g.userData.w || g.type === 'LatheGeometry' || g.type === 'ExtrudeGeometry') { q.deleteAttribute('uv'); q.deleteAttribute('normal'); q = outward(mergeVertices(q, 1e-4)); q = toCreasedNormals(q, rad(o.crease ?? 38)); } else if (q.index) q = q.toNonIndexed(); }
     for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k);
     _m.compose(V(...(p || [0, 0, 0])), _q.setFromEuler(_e.set(...(r || [0, 0, 0]))), s == null ? V(1, 1, 1) : typeof s === 'number' ? V(s, s, s) : V(...s));
     const full = this.st.at(-1).clone().multiply(_m); q.applyMatrix4(full); if (full.determinant() < 0) flip(q);
