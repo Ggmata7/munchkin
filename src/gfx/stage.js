@@ -1,12 +1,11 @@
 // O palco: cenário, luz, câmera, herói, montaria, seguidor, monstro, dado e miniaturas. Um único WebGL para o app todo.
 import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Lib } from './lib.js'; import { Hero, Item, slotClass } from './hero.js'; import { Mount, mountKind } from './mounts.js'; import { tierOf } from './gear.js'; import { RIM } from './atlas.js';
+import { Lib, grab } from './lib.js'; import { Hero, Item, slotClass } from './hero.js'; import { Mount, mountKind } from './mounts.js'; import { tierOf } from './gear.js'; import { RIM } from './atlas.js';
 import { Squire, Tray, Coins, trinket } from './props.js'; import { Monster, monsterFor } from './monster.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wait = ms => new Promise(r => setTimeout(r, ms));
 const FLOOR = -.28, FOV = 30, DIR = V(0, 1.65, 12).normalize();
 const FOCUS = { head: [1.82, 1.75, .1], armor: [1.0, 1.7, .15], boots: [.42, 1.35, .3], hand1: [1.0, 2.0, .5, -.5], hand2: [.95, 2.0, -.45, .5], extras: [1.25, 1.5, .1], mount: [1.0, 2.6, -.1], hireling: [.6, 1.7, 0, .7] };
-const BASE = 'assets/';
-const tex = n => new THREE.TextureLoader().loadAsync(globalThis.__BIN?.[n] ? 'data:image/webp;base64,' + globalThis.__BIN[n] : BASE + n).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; });
+const tex = async n => { const b = globalThis.__BIN?.[n], url = b ? 'data:image/webp;base64,' + b : URL.createObjectURL(await grab('assets/' + n)), t = await new THREE.TextureLoader().loadAsync(url); URL.revokeObjectURL(url); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
 
 const s0 = t => [0, 1, 5, 10, 15, 20, 25, 30][t];
 export const Stage = {
@@ -14,12 +13,12 @@ export const Stage = {
   async init(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.06; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.autoClear = false; r.info.autoReset = false;
     this.pr = Math.min(devicePixelRatio || 1, 2); const pm = new THREE.PMREMGenerator(r); this.env = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; location.reload(); });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; setTimeout(() => { if (this.lost && !document.hidden) this.listeners.fail?.(new Error('WebGL perdido')); }, 2500); }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; location.reload(); });
     const [, hall, arena] = await Promise.all([Lib.load(), tex('bg-hall.webp'), tex('bg-arena.webp')]);
     const s = this.scene = new THREE.Scene(); s.environment = this.env; s.environmentIntensity = .6; this.cam = new THREE.PerspectiveCamera(FOV, .5, .3, 60); this.look = V(0, .95, 0); this.dist = 12;
     this.backdrop(hall, arena); this.lights(); this.world = new THREE.Group(); s.add(this.world); this.hero = new Hero(); this.world.add(this.hero.root); this.coins = new Coins(s); this.tray = new Tray(this.env); this.fade = 0; this.dim = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float a;void main(){gl_FragColor=vec4(.035,.02,.07,a);}' })); this.dim.frustumCulled = false;
     this.pulse = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 72), new THREE.MeshBasicMaterial({ color: '#ffd66b', transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); this.pulse.rotation.x = -Math.PI / 2; this.pulse.position.y = .02; this.pulse.visible = false; s.add(this.pulse);
-    this.resize(); this.drag(canvas); this.ok = true; document.addEventListener('visibilitychange', () => { this.last = 0; if (!document.hidden) this.loop(); }); this.loop();
+    this.resize(); this.drag(canvas); this.ok = true; document.addEventListener('visibilitychange', () => { this.last = 0; if (document.hidden) return; if (this.lost) location.reload(); else this.loop(); }); this.loop();
   },
   /* cenário pintado em alta qualidade e projetado no chão e na parede: a câmera se move e a profundidade acompanha */
   backdrop(hall, arena) {
@@ -103,7 +102,7 @@ export const Stage = {
   },
   screenOf(v) { const p = v.clone().project(this.cam); return { x: (p.x * .5 + .5) * this.area.w, y: (.5 - p.y * .5) * this.area.h }; },
   /* ---------- quadro ---------- */
-  loop() { if (this.raf || document.hidden) return; const f = now => { this.raf = 0; if (document.hidden || this.manual) return; const dt = this.last ? Math.min((now - this.last) / 1000, .05) : .016; this.adapt(this.last ? now - this.last : 16); this.last = now; if (!this.lost) this.frame(dt); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); },
+  loop() { if (this.raf || document.hidden) return; const f = now => { this.raf = 0; if (document.hidden || this.manual) return; const dt = this.last ? Math.min((now - this.last) / 1000, .05) : .016; this.adapt(this.last ? now - this.last : 16); this.last = now; this.raf = requestAnimationFrame(f); if (this.lost) return; try { this.frame(dt); this.bad = 0; } catch (e) { this.bad = (this.bad || 0) + 1; if (this.bad === 1) console.error(e); if (this.bad === 60) this.listeners.fail?.(e); } }; this.raf = requestAnimationFrame(f); },
   adapt(ms) { if (ms > 200) return; this.avg = (this.avg || 16) * .97 + ms * .03; this.n = (this.n || 0) + 1; if (this.n > 150 && this.avg > 27 && this.pr > 1) { this.pr = Math.max(1, this.pr - .25); this.n = 0; this.avg = 16; this.resize(); } },
   tick(dt) {
     const h = this.hero, C = this.mode === 'combat'; if (this.pend) { const p = this.pend; this.pend = null; this.update(p); }

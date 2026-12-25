@@ -271,6 +271,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveN
 buildSlots(); render(); sync(); new ResizeObserver(() => { if (selected) $('#insp').style.height = $('#dock').offsetHeight + 'px'; area(); }).observe(app);
 Stage.listeners.frame = () => { const t = $('#nameTag'); if (app.classList.contains('battle')) return; const p = Stage.screenOf(Stage.look.clone().set(0, Stage.topY + .15, 0)), w = t.offsetWidth, h = t.offsetHeight; t.style.opacity = selected ? 0 : 1; t.style.pointerEvents = selected ? 'none' : ''; const s = $('#stage').offsetTop; t.style.transform = `translate(${Math.round(p.x - w / 2)}px,${Math.round(Math.max(4, p.y - s - h))}px)`; };
 Stage.listeners.tap = () => { if (selected) { select(null); return; } if (isOpen('fight')) return; buzz(8); Stage.react('poke'); };
-const ready = Stage.init($('#gl')).then(() => { Stage.tray.onHit = k => Sfx.knock(k); area(); render(); app.classList.remove('booting'); }).catch(e => { console.error(e); app.classList.remove('booting'); toast('O 3D não abriu neste aparelho, mas o contador funciona normalmente.', 5000); });
+function fail(e) { console.error(e); app.classList.remove('booting'); $('#stage').classList.add('off'); $('#fail').classList.remove('hidden'); $('#fail small').textContent = e?.message || e; }
+Stage.listeners.fail = fail; $('#failBtn').onclick = () => { saveNow(); location.reload(); };
+const ready = Stage.init($('#gl')).then(() => { Stage.tray.onHit = k => Sfx.knock(k); area(); render(); app.classList.remove('booting'); }).catch(fail);
 document.fonts?.ready.then(area);
 globalThis.Munchkin = { get S() { return S; }, R, Stage, Sfx, render, select, changeLevel, openFight, openFlee, openSteal, victory, died, flipCoin, newGame, ready, tierOf, winCheck, get flee() { return F; } };
