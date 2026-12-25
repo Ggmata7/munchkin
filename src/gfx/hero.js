@@ -1,9 +1,9 @@
 // O herói: corpo com esqueleto, cabeça da raça, itens por slot e animação.
 import * as THREE from 'three'; import { Lib } from './lib.js'; import { Atlas, heroMaterial } from './atlas.js';
-import { buildItem, bodyPal, bodySet, tierOf, palette } from './gear.js'; import { buildHead } from './heads.js';
+import { buildItem, bodyPal, bodySet, tierOf } from './gear.js'; import { buildHead } from './heads.js'; import { roles } from './classes.js';
 import { warp } from './geo.js';
 const S = Math.sin, C = Math.cos, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), I4 = new THREE.Matrix4();
-export const slotClass = (k, classes) => (k === 'head' || k === 'hand2') ? (classes[1] || classes[0]) : classes[0];
+export { roles };
 // corpo feminino: cintura, ombros e braços mais finos, quadril e busto suaves
 const femCache = {}; const fem = n => femCache[n] ||= (() => { const g = Lib.geo[n].clone(); g.setAttribute('position', g.attributes.position.clone());
   if (/Body/.test(n)) warp(g, p => { const y = p.y, w = 1 - .17 * Math.exp(-(((y - .74) / .15) ** 2)) - .1 * Math.exp(-(((y - 1.15) / .16) ** 2)) + .07 * Math.exp(-(((y - .47) / .1) ** 2)); p.x *= w; p.z *= 1 - .13 * Math.exp(-(((y - .74) / .15) ** 2)); if (p.z > 0) for (const s of [1, -1]) p.z += .055 * Math.exp(-((p.x - s * .14) ** 2) / .012 - ((y - .97) ** 2) / .012); });
@@ -12,9 +12,14 @@ const femCache = {}; const fem = n => femCache[n] ||= (() => { const g = Lib.geo
   return g; })();
 
 export class Item { // um equipamento com a própria paleta (também usado nas miniaturas)
-  constructor(slot, cls, t, race, two) { const d = buildItem(slot, cls, t, race, two); this.hide = d.hide; this.parts = d.parts; this.at = new Atlas().paint(d.pal); this.mat = heroMaterial(this.at); this.t = t; }
+  constructor(slot, cls, t, race, two, mix) { const d = buildItem(slot, cls, t, race, two, mix); this.hide = d.hide; this.parts = d.parts; this.at = new Atlas().paint(d.pal); this.mat = heroMaterial(this.at); this.t = t; }
   dispose() { this.parts.forEach(p => p.geo.dispose()); this.at.dispose(); this.mat.dispose(); }
 }
+// onde o Bardo carrega a arma da outra classe: [posição, giro, escala, osso]
+const SLING = {
+  slingwarrior: [[-.74, 1.5, -.4], [0, 0, Math.PI + .62], 1.1, 'chest'], slingwizard: [[-.42, .74, -.48], [0, 0, .8], .95, 'chest'], slingcleric: [[-.42, 1.0, -.44], [0, 0, .7], 1.05, 'chest'], slingthief: [[.46, .6, .08], [.15, -.5, Math.PI - .2], .8, 'hips'],
+  sling2warrior: [[.5, 1.02, -.44], [0, 0, -.22], .82, 'chest'], sling2cleric: [[.5, 1.02, -.44], [0, 0, -.22], .82, 'chest'], sling2thief: [[-.46, .6, .08], [.15, .5, Math.PI + .2], .8, 'hips'],
+};
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
 
 export class Hero {
@@ -26,13 +31,13 @@ export class Hero {
   }
   mount(bone, o, inv = true) { const b = this.bones[bone]; if (inv) o.applyMatrix4(Lib.rest[bone].clone().invert()); b.add(o); return o; }
   set(cfg) {
-    const c = { races: ['human'], classes: ['none'], gender: 'M', twoHanded: false, ...cfg }, cls = c.classes[0], race = c.races[0], T = {};
+    const c = { races: ['human'], classes: ['none'], gender: 'M', twoHanded: false, ...cfg }, R = this.R = roles(c.classes), race = c.races[0], T = {};
     for (const k of ['head', 'armor', 'boots', 'hand1', 'hand2']) { const s = c.slots?.[k]; T[k] = s && s.b > 0 && s.on !== false && !(k === 'hand2' && c.handLocked) ? tierOf(s.b) : 0; }
     this.cfg = c; this.T = T; const changed = [];
     // itens
-    for (const k in T) { const kc = slotClass(k, c.classes), sg = T[k] ? [kc, T[k], race, k === 'hand1' && c.twoHanded, k === 'hand2' && cls === 'bard'].join() : ''; if (this.sig[k] === sg) continue; const had = this.sig[k] !== undefined; this.sig[k] = sg; this.clear(k); if (T[k]) { this.equip(k, new Item(k, kc, T[k], race, k === 'hand1' && c.twoHanded)); if (had) changed.push(k); } }
+    for (const k in T) { const kc = R[k], mix = R.mix(k), trait = k === 'armor' && !T[k] && kc !== 'none', on = T[k] || trait, sg = on ? [kc, mix, T[k], race, k === 'hand1' && c.twoHanded].join() : ''; if (this.sig[k] === sg) continue; const had = this.sig[k] !== undefined; this.sig[k] = sg; this.clear(k); if (on) { this.equip(k, new Item(k, kc, T[k], race, k === 'hand1' && c.twoHanded, mix)); if (had) changed.push(k); } }
     // corpo
-    const bs = [cls, c.classes[1], T.armor, race, c.gender, T.boots > 0].join(); if (this.sig.body !== bs) { this.sig.body = bs; this.setBody(cls, c.classes[1], T.armor, race, c.gender); }
+    const bs = [R.key, T.armor, race, c.gender, T.boots > 0].join(); if (this.sig.body !== bs) { this.sig.body = bs; this.setBody(R.body, T.armor, race, c.gender); }
     const hd = this.slots.head?.item.hide || {}, hs = [c.races, c.gender, hd.hair, hd.flat, hd.mask].join(); if (this.sig.headG !== hs) { this.sig.headG = hs; this.setHead(c.races, c.gender, hd); }
     changed.forEach(k => this.pop(k)); return changed;
   }
@@ -44,13 +49,14 @@ export class Hero {
       if (p.bone === 'handslotr' || p.bone === 'handslotl' || p.bone === 'shield') { if (p.bone === 'shield') o.position.set(0, .04, .1); const g = new THREE.Group(); g.userData.hold = p.bone; g.add(o); this.bones[p.bone === 'shield' ? 'handslotl' : p.bone].add(g); return g; }
       if (p.bone === 'chestLute') { const g = new THREE.Group(); g.position.set(-.04, .8, .56); g.rotation.set(-.12, .1, -1.0); g.scale.setScalar(.92); o.position.y = -.12; g.add(o); const w = new THREE.Group(); w.add(g); this.mount('spine', w); return w; }
       if (p.bone === 'hipBell') { const g = new THREE.Group(); g.position.set(-.45, .44, .1); g.rotation.set(0, -1.25, .1); g.add(o); const w = new THREE.Group(); w.add(g); this.mount('hips', w); return w; }
+      const sl = SLING[p.bone]; if (sl) { const w = new THREE.Group(), g = new THREE.Group(); for (const f of p.bone.startsWith('sling2') && sl[3] !== 'hips' ? [0, Math.PI] : [0]) { const q = f ? mesh(p.geo, item.mat) : o, d = new THREE.Group(); d.rotation.y = f; d.add(q); g.add(d); } g.position.set(...sl[0]); g.rotation.set(...sl[1]); g.scale.setScalar(sl[2]); w.add(g); return this.mount(sl[3], w); }
       return this.mount(p.bone, o); });
     this.slots[k] = { item, objs };
   }
-  setBody(cls, cls2, t, race, g) {
+  setBody(cls, t, race, g) {
     this.body.forEach(o => o.removeFromParent()); this.body = []; const set = bodySet(cls, t), F = g === 'F';
     for (const p of ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight']) { const n = set + p, m = new THREE.SkinnedMesh(F ? fem(n) : Lib.geo[n], this.bodyMat); m.bind(this.skeleton, I4); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.scaler.add(m); this.body.push(m); }
-    this.bodySetName = set;
+    this.bodySetName = set; if (this.headD) this.paintBody();
   }
   setHead(races, g, hide) {
     if (this.headO) { this.headO.traverse(o => o.geometry && o.geometry.dispose()); this.headO.removeFromParent(); }
@@ -59,15 +65,14 @@ export class Hero {
     this.eyes = piv(d.eyes, 1.605); this.brL = piv(d.browL, 1.74, .2); this.brR = piv(d.browR, 1.74, -.2); this.headO = this.mount('head', G);
     this.scaler.scale.set(...d.scale); this.headK = d.headScale; this.paintBody();
   }
-  paintBody() { const { classes, races, gender } = this.cfg, cls = classes[0], t = this.T.armor, p = bodyPal(cls, t, races[0]), sk = { c: this.headD.skin, r: .62 }; Object.assign(p, { B00: sk, K00: sk, M00: sk, R00: sk, M27: sk }); if (cls === 'none' && t < 2) p.R25 = sk;
+  paintBody() { const { races } = this.cfg, cls = this.R.body, t = this.T.armor, p = bodyPal(cls, t, races[0], this.R.mix('armor')), sk = { c: this.headD.skin, r: .62 }; Object.assign(p, { B00: sk, K00: sk, M00: sk, R00: sk, M27: sk }); if (cls === 'none' && t < 2) p.R25 = sk;
     if (cls === 'wizard' || cls === 'cleric') { p.M27 = sk; p.M17 = p.M17; }
-    if (classes[1] && classes[1] !== cls) { const q = palette(classes[1], Math.max(1, t), races[0]); Object.assign(p, { K10: q.cloth1, K17: q.cloth2, K06: q.cloth3, M22: q.cloth2, M04: q.cloth2, M05: q.cloth3, R11: q.cloth1, R17: q.cloth2, B12: q.cloth1 }); }
     if (this.headD.bare && !this.T.boots) { const S0 = this.bodySetName; if (S0 === 'R') p.R17 = sk; if (S0 === 'M') p.M17 = sk; if (S0 === 'K') { p.K17 = sk; } if (S0 === 'B') p.B17 = sk; }
     this.bodyAt.paint(p); }
   pop(k) { const s = this.slots[k]; if (s) this.pops.push({ s, t: 0 }); }
   play(n, o = {}) { const cl = Lib.clips[n]; if (!cl) return; const a = this.mx.clipAction(cl); if (this.cur === a && !o.once) return; a.reset(); a.setLoop(o.once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!o.once; a.timeScale = o.speed || 1; if (this.cur && this.cur !== a) { a.play(); this.cur.crossFadeTo(a, o.fade ?? .22, false); } else a.play(); this.cur = a; this.busy = !!o.once; this.hold = !!o.hold; }
-  idle() { if (this.hold) return; this.busy = false; const { classes, twoHanded } = this.cfg, w = this.T.hand1; this.play(this.riding ? 'Sit_Chair_Idle' : twoHanded && w && ['warrior', 'none', 'cleric'].includes(classes[0]) ? '2H_Melee_Idle' : 'Idle', { fade: .3 }); }
-  attack() { const { classes, twoHanded } = this.cfg, w = this.T.hand1, k = classes[0]; this.play(!w ? 'Unarmed_Melee_Attack_Kick' : k === 'wizard' ? 'Spellcast_Shoot' : k === 'bard' ? 'Cheer' : k === 'thief' && (twoHanded || this.T.hand2) ? 'Dualwield_Melee_Attack_Slice' : twoHanded ? '2H_Melee_Attack_Spin' : '1H_Melee_Attack_Slice_Diagonal', { once: true, fade: .1 }); }
+  idle() { if (this.hold) return; this.busy = false; const { twoHanded } = this.cfg, w = this.T.hand1; this.play(this.riding ? 'Sit_Chair_Idle' : twoHanded && w && ['warrior', 'none', 'cleric'].includes(this.R.hand1) ? '2H_Melee_Idle' : 'Idle', { fade: .3 }); }
+  attack() { const { twoHanded } = this.cfg, w = this.T.hand1, k = this.R.hand1; this.play(!w ? 'Unarmed_Melee_Attack_Kick' : k === 'wizard' ? 'Spellcast_Shoot' : k === 'bard' ? 'Cheer' : k === 'thief' && (twoHanded || this.T.hand2) ? 'Dualwield_Melee_Attack_Slice' : twoHanded ? '2H_Melee_Attack_Spin' : '1H_Melee_Attack_Slice_Diagonal', { once: true, fade: .1 }); }
   feel(y, a, d = 1.6) { this.moodT = { y, a, d }; }
   update(dt) {
     this.t += dt; this.mx.update(dt); if (this.steed) this.steed.update(dt); const B = this.bones, t = this.t; if (this.headK) B.head.scale.setScalar(this.headK);
@@ -75,7 +80,7 @@ export class Hero {
     if (this.riding && !this.busy) { for (const [n, g] of [['l', 1], ['r', -1]]) { this.spread(n, g); } }
     // piscar e sobrancelhas
     this.blink -= dt; if (this.blink < -.14) this.blink = 1.6 + Math.random() * 3.4; if (this.eyes) this.eyes.scale.y = this.blink < 0 ? .12 : 1; const m = this.moodT; if (m) { m.d -= dt; if (m.d < 0) this.moodT = null; } const ty = m ? m.y : 0, ta = m ? m.a : 0, k = Math.min(1, dt * 10); this.mood.y += (ty - this.mood.y) * k; this.mood.a += (ta - this.mood.a) * k; if (this.brL) { this.brL.position.y = 1.74 + this.mood.y; this.brR.position.y = 1.74 + this.mood.y; this.brL.rotation.z = this.mood.a; this.brR.rotation.z = -this.mood.a; }
-    if (this.slots.hand1 && this.cfg.classes[0] === 'bard' && !this.busy) this.strum(t);
+    if (this.slots.hand1 && this.R.hand1 === 'bard' && !this.busy) this.strum(t);
     else if (!this.busy) this.shieldPose();
     this.holdPose(dt);
     for (let i = this.pops.length - 1; i >= 0; i--) { const p = this.pops[i]; p.t += dt * 2.4; const u = Math.min(p.t, 1), s = u >= 1 ? 1 : 1 + Math.sin(u * PI2) * .28 * (1 - u); p.s.objs.forEach(o => { o.userData.bs ||= o.scale.clone(); o.scale.copy(o.userData.bs).multiplyScalar(s); }); if (u >= 1) this.pops.splice(i, 1); }
@@ -85,7 +90,7 @@ export class Hero {
   spread(n, g) { const b = this.bones['upperleg' + n]; b.parent.updateWorldMatrix(true, false); const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()), rq = this.scaler.getWorldQuaternion(new THREE.Quaternion()), ax = V(0, 0, 1).applyQuaternion(rq), q = new THREE.Quaternion().setFromAxisAngle(ax, g * .75), ax2 = V(1, 0, 0).applyQuaternion(rq); q.multiply(new THREE.Quaternion().setFromAxisAngle(ax2, .75)); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); }
   holdPose(dt) {
     const w = this.busy || this.riding ? 0 : 1; this.hp = (this.hp ?? w) + (w - (this.hp ?? w)) * Math.min(1, dt * 9 || 1);
-    for (const k of ['hand1', 'hand2']) { const s = this.slots[k]; if (!s) continue; for (const o of s.objs) { const h = o.userData.hold; if (!h) continue; const two = k === 'hand1' && this.cfg.twoHanded && ['warrior', 'none', 'cleric'].includes(this.cfg.classes[0]); if (two) { o.quaternion.identity(); continue; } o.quaternion.identity().slerp(HOLD[h] || HOLD.none, this.hp); } }
+    for (const k of ['hand1', 'hand2']) { const s = this.slots[k]; if (!s) continue; for (const o of s.objs) { const h = o.userData.hold; if (!h) continue; const two = k === 'hand1' && this.cfg.twoHanded && ['warrior', 'none', 'cleric'].includes(this.R.hand1); if (two) { o.quaternion.identity(); continue; } o.quaternion.identity().slerp(HOLD[h] || HOLD.none, this.hp); } }
   }
   // alaúde: braços por cinemática inversa de dois ossos
   strum(t) { this.rig.updateMatrixWorld(true); const L = this.bones.spine; const loc = (x, y, z) => V(x, y, z).applyMatrix4(Lib.rest.spine.clone().invert()).applyMatrix4(L.matrixWorld); const b = Math.sin(t * 7.5) * .035; this.ik('r', loc(-.1 + b * .4, .74 + b, .78), loc(-.9, .55, .1)); this.ik('l', loc(.56 + Math.sin(t * 1.3) * .05, 1.08 + Math.sin(t * 1.3) * .035, .66), loc(1.0, .5, .2)); }

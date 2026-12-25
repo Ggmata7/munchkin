@@ -73,6 +73,17 @@ async function combos(classes) {
     return { bad, n };
   }, [classes, QUICK ? [0, 12] : [0, 3, 12, 22, 30]]); ok(!res.bad.length && !errors.length, `${res.n} heróis montados e animados: ${classes.join(', ')} (${((Date.now() - t0) / 1000).toFixed(0)}s)`, [...res.bad.slice(0, 4), ...errors.slice(0, 2)]); await page.close();
 }
+async function duos() { // Super Munchkin: as duas classes aparecem, e a ordem da escolha não muda nada
+  const { page, errors } = await openPage(); const r = await page.evaluate(() => {
+    const M = Munchkin, St = M.Stage, bad = [], cl = ['warrior', 'wizard', 'cleric', 'thief', 'bard'], slots = b => Object.fromEntries(M.R.SLOT_KEYS.map(k => [k, { b: ['mount', 'hireling', 'extras'].includes(k) ? 0 : b, on: true }]));
+    const look = (classes, b) => { St.apply({ races: ['human'], classes, gender: 'M', twoHanded: false, handLocked: false, slots: slots(b) }); St.tick(.05); let sum = 0; for (const k in St.hero.slots) St.hero.slots[k].item.parts.forEach(p => { const a = p.geo.attributes.position.array; for (let i = 0; i < a.length; i += 97) sum += Math.abs(a[i]); }); return sum; };
+    const name = (classes, k) => { M.S.classes = classes; M.render(); M.select(k); return document.querySelector('#inName').textContent; };
+    M.S.superMunchkin = true; const pairs = cl.flatMap((c, i) => cl.slice(i + 1).map(d => [[c, d], [d, c]])), zero = cl.map(c => look([c], 0)); for (const [a, z] of pairs) for (const b of [0, 3, 12, 30]) { const p = look(a, b), q = look(z, b); if (!(p > 0) || Math.abs(p - q) > .01) bad.push(`${a} +${b}: ${p} e ${q}`); }
+    for (const [a, z] of pairs) for (const k of ['head', 'armor', 'hand1', 'hand2']) if (name(a, k) !== name(z, k)) bad.push(`${a} ${k}: nome muda com a ordem`);
+    for (const c of cl.slice(1)) if (!/espada/i.test(name([c, 'warrior'], 'hand1'))) bad.push(`${c} e Guerreiro sem espada`);
+    if (new Set(zero.map(v => v.toFixed(2))).size !== 5 || zero.some(v => !v)) bad.push('classe sem traje próprio no Nível 1'); return bad;
+  }); ok(!r.length && !errors.length, 'duas classes: 10 combinações iguais nas duas ordens, Guerreiro sempre com espada', [...r.slice(0, 4), ...errors.slice(0, 2)]); await page.close();
+}
 async function layout() {
   for (const [w, h] of [[428, 926], [393, 852], [375, 667], [360, 640], [320, 568], [1280, 800]]) {
     const { page, errors } = await openPage({ w, h }); const bad = await page.evaluate(async () => {
@@ -103,7 +114,7 @@ async function deadGL() { // o iPhone entrega um WebGL já morto, ou derruba o q
 async function live() { // com o desenho de verdade ligado
   const { page, errors } = await openPage({ live: true, w: 320, h: 568 }); await page.waitForFunction(() => !Munchkin.Stage.thumbs.length, null, { timeout: 20000 }); const px = await page.evaluate(() => { const St = Munchkin.Stage; St.frame(.016); const g = St.r.getContext(), b = new Uint8Array(4), seen = new Set(); for (let i = 1; i < 9; i++) for (let j = 1; j < 9; j++) { g.readPixels(St.r.domElement.width * i / 9, St.r.domElement.height * j / 9, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); seen.add(b.join()); } return seen.size; }); ok(px > 25, 'o palco desenha a cena', px); for (const p of [2, 7, 13, 21, 30]) await page.evaluate(async p => { const St = Munchkin.Stage; if (St.mode !== 'combat') await St.combat(p); await St.setPower(p); }, p); await page.waitForFunction(() => Munchkin.Stage.mon?.kind === 'dragon', null, { timeout: 15000 }); ok(!errors.length, 'monstros carregam e o quadro não quebra', errors); await page.close();
 }
-try { const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(','), T = { rules, badStates, play, layout, offline, badNet, deadGL, live, c1: () => combos(['none', 'warrior']), c2: () => combos(['wizard', 'cleric']), c3: () => combos(['thief', 'bard']) }, l = Object.entries(T).filter(([k]) => !only || only.includes(k)).map(([k, f]) => () => f().catch(e => ok(false, k + ': ' + e.message.split('\n').slice(0, 3).join(' ')))); await Promise.all(Array.from({ length: 3 }, async () => { while (l.length) await l.shift()(); })); }
+try { const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(','), T = { rules, badStates, play, layout, offline, badNet, deadGL, live, duos, c1: () => combos(['none', 'warrior']), c2: () => combos(['wizard', 'cleric']), c3: () => combos(['thief', 'bard']) }, l = Object.entries(T).filter(([k]) => !only || only.includes(k)).map(([k, f]) => () => f().catch(e => ok(false, k + ': ' + e.message.split('\n').slice(0, 3).join(' ')))); await Promise.all(Array.from({ length: 3 }, async () => { while (l.length) await l.shift()(); })); }
 finally { await browser.close(); server.close(); }
 if (failures) { console.error(`\n${failures} falha(s)`); process.exit(1); }
 console.log('\nTudo certo.');

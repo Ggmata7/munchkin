@@ -1,6 +1,6 @@
 // O palco: cenário, luz, câmera, herói, montaria, seguidor, monstro, dado e miniaturas. Um único WebGL para o app todo.
 import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Lib, grab } from './lib.js'; import { GL } from './gl.js'; import { Hero, Item, slotClass } from './hero.js'; import { Mount, mountKind } from './mounts.js'; import { tierOf } from './gear.js'; import { RIM } from './atlas.js';
+import { Lib, grab } from './lib.js'; import { GL } from './gl.js'; import { Hero, Item, roles } from './hero.js'; import { Mount, mountKind } from './mounts.js'; import { tierOf } from './gear.js'; import { RIM } from './atlas.js';
 import { Squire, Tray, Coins, trinket } from './props.js'; import { Monster, monsterFor } from './monster.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wait = ms => new Promise(r => setTimeout(r, ms));
 const FLOOR = -.28, FOV = 30, DIR = V(0, 1.65, 12).normalize();
@@ -45,7 +45,7 @@ export const Stage = {
   place(y, tall, wide, x = 0) { // põe 'tall' x 'wide' unidades na faixa livre da tela, com os pés perto do escudo de Poder
     const { top, bottom, h, w } = this.area, ppu = this.ppu = Math.max(h / 9.3, Math.min((bottom - top) / tall, w / wide)), d = h / ppu / (2 * Math.tan(FOV * Math.PI / 360)), slack = bottom - top - tall * ppu, cy = (top + bottom) / 2 + slack * (slack > 0 ? .3 : .5); return { d, x, y: y + (cy - h / 2) / ppu };
   },
-  focusOf() { const c = this.hero.cfg; return this.slot === 'hand1' && c?.classes[0] === 'bard' ? [.85, 1.9, .1] : this.slot === 'hand2' && c?.classes[0] === 'bard' ? [.6, 1.7, .5, -.4] : this.slot === 'hand1' && c?.twoHanded && ['warrior', 'none', 'cleric'].includes(c.classes[0]) ? [1.05, 2.5, -.1, .2] : FOCUS[this.slot]; },
+  focusOf() { const c = this.hero.cfg, R = this.hero.R; return this.slot === 'hand1' && R?.hand1 === 'bard' ? [.85, 1.9, .1] : this.slot === 'hand2' && R?.hand1 === 'bard' && !(R.duo && R.hand2 !== 'bard') ? [.6, 1.7, .5, -.4] : this.slot === 'hand1' && c?.twoHanded && ['warrior', 'none', 'cleric'].includes(R.hand1) ? [1.05, 2.5, -.1, .2] : FOCUS[this.slot]; },
   goal() {
     if (this.mode === 'combat') return this.place(1.3, 3.1, 4.25, .08); if (this.slot) { const f = this.focusOf(), k = this.hero.riding && this.slot !== 'mount' ? 1.05 * this.hs : 0; return this.place(f[0] * this.hs + k * .8 - .12, f[1], f[1] > 1.9 ? 3.05 : 2.6, f[3] || 0); }
     const tall = this.tall || 3.1, { w, side = 0 } = this.area, [a, b] = this.span || [-1.1, 1.1], mid = Math.max(-.16, Math.min(.16, (a + b) / 2)); return this.place(tall / 2 - .04, tall, Math.max(3, Math.min(4.15, w / (w / 2 - side) * Math.max(mid - a, b - mid))), mid);
@@ -53,8 +53,8 @@ export const Stage = {
   /* ---------- herói ---------- */
   apply(cfg) {
     const h = this.hero, mt = cfg.slots.mount, hi = cfg.slots.hireling, ch = h.set(cfg);
-    const mk = mt.b > 0 && mt.on ? [mountKind(cfg.classes[0]), cfg.classes[0], tierOf(mt.b), cfg.races[0]].join() : ''; if (mk !== (this.mk || '')) { this.mk = mk; h.ride(mk ? new Mount(cfg.classes[0], tierOf(mt.b), cfg.races[0]) : null); }
-    const hk = hi.b > 0 && hi.on ? [tierOf(hi.b), cfg.classes[0], cfg.races[0], cfg.gender].join() : ''; if (hk !== (this.hk || '')) { this.hk = hk; if (this.squire) { this.squire.root.removeFromParent(); this.squire.dispose(); this.squire = null; } if (hk) { this.squire = new Squire(hi.b, cfg); this.world.add(this.squire.root); } }
+    const R = roles(cfg.classes), mk = mt.b > 0 && mt.on ? [R.mount, R.mix('mount'), tierOf(mt.b), cfg.races[0]].join() : ''; if (mk !== (this.mk || '')) { this.mk = mk; h.ride(mk ? new Mount(R.mount, tierOf(mt.b), cfg.races[0], R.mix('mount')) : null); }
+    const hk = hi.b > 0 && hi.on ? [tierOf(hi.b), R.key, cfg.races[0], cfg.gender].join() : ''; if (hk !== (this.hk || '')) { this.hk = hk; if (this.squire) { this.squire.root.removeFromParent(); this.squire.dispose(); this.squire = null; } if (hk) { this.squire = new Squire(hi.b, cfg); this.world.add(this.squire.root); } }
     this.hs = h.riding ? .75 : 1; h.root.scale.setScalar(this.hs); this.measure(); this.again = .5; if (!h.busy) h.idle(); return ch;
   },
   measure() { const h = this.hero; h.update(0); h.root.updateMatrixWorld(true); const b = new THREE.Box3(); h.bones.head.traverse(o => { if (o.isMesh) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); this.topY = b.max.y; this.tall = Math.max(2.9, Math.min(3.9, this.topY + .2));
@@ -81,17 +81,17 @@ export const Stage = {
   /* ---------- miniaturas ---------- */
   thumb(cv, key, make) { if (cv.dataset.key === key) return; cv.dataset.key = key; this.thumbs = this.thumbs.filter(t => t.cv !== cv); if (key) this.thumbs.push({ cv, key, make }); },
   itemThumb(cv, k, cfg) {
-    const s = cfg.slots[k], cls = slotClass(k, cfg.classes), t = tierOf(s.b), race = cfg.races[0], two = k === 'hand1' && cfg.twoHanded; if (!t) { this.thumb(cv, ''); return; }
-    const key = [k, cls, t, race, two, k === 'armor' ? cfg.gender + cfg.classes[1] : ''].join(); this.thumb(cv, key, () => this.itemModel(k, cfg, cls, t, race, two));
+    const s = cfg.slots[k], R = roles(cfg.classes), cls = R[k], mix = R.mix(k), t = tierOf(s.b), race = cfg.races[0], two = k === 'hand1' && cfg.twoHanded; if (!t) { this.thumb(cv, ''); return; }
+    const key = [k, cls, mix, t, race, two, k === 'armor' ? cfg.gender : ''].join(); this.thumb(cv, key, () => this.itemModel(k, cfg, cls, t, race, two, mix));
   },
-  itemModel(k, cfg, cls, t, race, two) {
+  itemModel(k, cfg, cls, t, race, two, mix) {
     const g = new THREE.Group(); let free = () => { }, o = { yaw: -.45, pitch: .16, pad: 1.06 };
     if (k === 'extras') { const m = trinket(t); g.add(m); free = m.userData.free; o.yaw = -.35; }
     else if (k === 'armor') { const h = new Hero(); h.set({ ...cfg, slots: { armor: cfg.slots.armor } }); h.idle(); h.update(.2); h.headO.visible = false; g.add(h.root); free = () => h.dispose(); h.update(0); o.box = new THREE.Box3(V(-.78, .28, -.4), V(.78, 1.42, .4)); o.yaw = -.3; }
     else if (k === 'boots') { const h = new Hero(); h.set({ ...cfg, slots: { armor: cfg.slots.armor, boots: { b: s0(t), on: true } } }); h.idle(); h.update(.2); h.headO.visible = false; g.add(h.root); free = () => h.dispose(); h.update(0); h.body.forEach((m, i) => { m.visible = i > 2; }); h.slots.armor?.objs.forEach(o => { o.visible = false; }); o.box = new THREE.Box3(V(-.5, -.02, -.3), V(.5, .52, .4)); o.yaw = -.5; o.pitch = .25; }
-    else if (k === 'mount') { const m = new Mount(cls, t, race); m.root.rotation.y = 0; g.add(m.root); m.update(.1); free = () => m.dispose(); o.box = null; o.part = m.J.head; o.yaw = -.7; o.pad = 1.12; }
+    else if (k === 'mount') { const m = new Mount(cls, t, race, mix); m.root.rotation.y = 0; g.add(m.root); m.update(.1); free = () => m.dispose(); o.box = null; o.part = m.J.head; o.yaw = -.7; o.pad = 1.12; }
     else if (k === 'hireling') { const q = new Squire(cfg.slots.hireling.b, cfg); q.update(.2); g.add(q.root); q.update(0); free = () => q.dispose(); o.yaw = .5; o.box = new THREE.Box3(V(-.62, .55, -.4), V(.62, 1.95, .4)); }
-    else { const it = new Item(k, cls, t, race, two); it.parts.forEach(p => { const m = new THREE.Mesh(p.geo, it.mat); g.add(m); }); free = () => it.dispose(); if (k === 'hand1' || (k === 'hand2' && cls === 'thief')) { o.roll = cls === 'bard' ? -.75 : -.7; o.yaw = cls === 'bard' ? 0 : .35; o.pitch = 0; } if (k === 'hand2' && cls !== 'thief') { o.yaw = -.4; o.pitch = .05; } }
+    else { const it = new Item(k, cls, t, race, two, mix); it.parts.forEach((p, i) => { const m = new THREE.Mesh(p.geo, it.mat); if (i && p.bone.startsWith('sling')) { m.rotation.z = 1.45; m.position.set(cls === 'bard' && mix === 'warrior' ? .5 : .1, .1, -.22); m.scale.setScalar(.8); } g.add(m); }); free = () => it.dispose(); if (k === 'hand1' || (k === 'hand2' && cls === 'thief')) { o.roll = cls === 'bard' ? -.75 : -.7; o.yaw = cls === 'bard' ? 0 : .35; o.pitch = 0; } if (k === 'hand2' && cls !== 'thief') { o.yaw = -.4; o.pitch = .05; } }
     return { g, free, ...o };
   },
   portrait(cv, cfg, full) { const key = JSON.stringify([cfg, full]); this.thumb(cv, key, () => { const h = new Hero(), g = new THREE.Group(); h.set(cfg); h.idle(); h.update(.25); h.update(0); g.add(h.root); h.root.updateMatrixWorld(true); const s = h.scaler.scale.y; return { g, free: () => h.dispose(), yaw: -.3, pitch: .06, pad: 1, box: full ? new THREE.Box3(V(-.9, .5, -.4), V(.9, 2.72, .4)) : new THREE.Box3(V(-.72 * s, 1.02 * s, -.5), V(.72 * s, (cfg.slots ? 2.5 : 2.32) * s, .5)) }; }); },
@@ -102,7 +102,7 @@ export const Stage = {
     let r = see(); if (!m.roll && (r.b - r.a) / (r.f - r.e) > 1.35) { m.pitch = .62; r = see(); } const x = (r.a + r.b) / 2, y = (r.e + r.f) / 2, z = (r.n + r.q) / 2, hh = Math.max(r.f - r.e, (r.b - r.a) / asp) * 1.1; return { c: V(x, y * r.k + z * r.s, z * r.k - y * r.s), hh, d: hh / 2 / Math.tan(9 * Math.PI / 180) + (r.q - r.n) * .32 };
   },
   // brasão da classe: a arma típica dela, sozinha
-  emblem(cv, cls) { const t = cls === 'none' ? 1 : 4; this.thumb(cv, 'emb' + cls, () => this.itemModel('hand1', { slots: {} }, cls, t, 'human', false)); },
+  emblem(cv, cls) { const t = cls === 'none' ? 1 : cls === 'wizard' ? 3 : 4; this.thumb(cv, 'emb' + cls, () => this.itemModel('hand1', { slots: {} }, cls, t, 'human', false)); },
   drawThumb({ cv, make }) {
     const W = cv.width, H = cv.height, r = this.r, pr = this.r.getPixelRatio(); if (!this.ts) { const s = this.ts = new THREE.Scene(); s.environment = this.env; s.environmentIntensity = .75; const a = new THREE.DirectionalLight('#fff3df', 2.6); a.position.set(-2, 4, 5); const b = new THREE.DirectionalLight('#9ab8ff', 1.8); b.position.set(3, 3, -4); s.add(a, b); this.tc = new THREE.PerspectiveCamera(18, 1, .1, 60); }
     let m; try { m = make(); } catch (e) { console.error(e); return; } const piv = new THREE.Group(), roll = new THREE.Group(); roll.add(m.g); piv.add(roll); this.ts.add(piv); m.g.rotation.y = 0; roll.rotation.z = m.roll || 0; piv.rotation.y = m.yaw; piv.updateMatrixWorld(true);

@@ -13,8 +13,8 @@ const EYE = { horse: '#2a1c16', dragon: '#ffb72e', panther: '#ffcf3a' };
 const eyes = (b, x, y, z, r, k, rx = 0) => b.both(() => b.at([x, y, z], [0, rad(k === 'horse' ? 58 : 34), 0], () => { if (k === 'horse') { b.add(sph(r, 14, 10), 'black', null, null, [.9, 1.2, .5]); b.add(sph(r * .3, 8, 6), 'white', [r * .25, r * .45, r * .42], null, [1, 1, .5]); } else { b.add(sph(r, 14, 10), 'gemB', null, [0, 0, rad(-8)], [1.05, 1, .5]); b.add(sph(r * .5, 10, 8), 'black', [0, 0, r * .36], null, [.5, 1.5, .5]); b.add(sph(r * .22, 8, 6), 'white', [r * .3, r * .42, r * .46], null, [1, 1, .5]); b.add(warp(box(r * 2.5, r * .75, r * .9, r * .3, 3), p => { p.y += p.x * .28; }), 'mane', [0, r * .92, r * .05]); } }));
 
 export class Mount {
-  constructor(cls, t, race) {
-    const k = this.kind = mountKind(cls), h = cls === 'cleric' && t === 6 ? ['#e6e9f2', '#8fa3c4', '#d9c3c0'] : HIDE[k][t], pal = palette(cls, t, race); this.t0 = Math.random() * 9;
+  constructor(cls, t, race, mix) {
+    const k = this.kind = mountKind(cls), h = cls === 'cleric' && t === 6 ? ['#e6e9f2', '#8fa3c4', '#d9c3c0'] : HIDE[k][t], pal = palette(cls, t, race, mix); this.t0 = Math.random() * 9;
     this.at = new Atlas().paint({ ...pal, hide: { c: h[0], r: .72 }, mane: { c: h[1], r: .78 }, hide2: { c: h[2], r: .74 }, mane2: { c: h[1], r: .8 }, saddle: { c: t >= 5 ? '#7a1f28' : '#8a4a28', r: .55 }, scale: { c: h[1], r: .5 }, ...(k !== 'horse' ? { gemB: { c: ['#fff3b0', EYE[k], EYE[k]], e: k === 'panther' ? '#8a5a00' : '#6a3c00', r: .2 } } : {}) });
     this.mat = heroMaterial(this.at); this.root = new THREE.Group(); this.J = {}; this[k](cls, t); const s = [0, .92, .95, .98, 1, 1.03, 1.06, 1.1][t]; this.root.scale.setScalar(s); this.scale = s;
   }

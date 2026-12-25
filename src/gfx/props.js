@@ -1,6 +1,6 @@
 // Peças soltas: seguidor com mochila, amuleto, dado, moeda, bandeja e moedas que voam.
 import * as THREE from 'three'; import { Hero } from './hero.js'; import { Atlas, heroMaterial } from './atlas.js'; import { palette, tierOf } from './gear.js'; import { Lib } from './lib.js';
-import { Build, box, sph, cyl, cone, tor, ring, lathe, gem, plate, tube, warp, sheet, star, mirror, TAU, PI, rad } from './geo.js'; import { crown, gemSet, EMBLEM, feather } from './parts.js';
+import { Build, box, sph, cyl, cone, tor, ring, lathe, gem, plate, tube, warp, sheet, star, mirror, TAU, PI, rad } from './geo.js'; import { crown, gemSet, EMBLEM, feather } from './parts.js'; import { roles } from './classes.js';
 const S = Math.sin, C = Math.cos;
 const G = (p = {}) => ({ ...palette('warrior', 5, 'human'), ...p });
 const solid = (pal, fn) => { const b = new Build(); fn(b); const at = new Atlas().paint(pal), mat = heroMaterial(at), m = new THREE.Mesh(b.geo(), mat); m.castShadow = m.receiveShadow = true; m.userData.free = () => { m.geometry.dispose(); at.dispose(); mat.dispose(); }; return m; };
@@ -8,9 +8,9 @@ const solid = (pal, fn) => { const b = new Build(); fn(b); const at = new Atlas(
 /* ---------- seguidor: escudeiro com mochila que cresce com o grau ---------- */
 export class Squire extends Hero {
   constructor(b, master) {
-    super(); const t = this.tier = tierOf(b), cls = master.classes[0];
+    super(); const t = this.tier = tierOf(b), R = roles(master.classes), cls = R.body;
     this.set({ races: ['halfling'], classes: ['bard'], gender: master.gender === 'F' ? 'M' : 'F', slots: { armor: { b: [0, 1, 1, 5, 10, 15, 20, 30][t], on: true }, boots: { b: t > 1 ? b : 0, on: true } } });
-    this.pack = solid({ ...palette(cls, Math.max(t, 2), master.races[0]), saddle: '#7a4a2c' }, b => {
+    this.pack = solid({ ...palette(cls, Math.max(t, 2), master.races[0], R.mix('hireling')), saddle: '#7a4a2c' }, b => {
       const k = 1 + t * .05; b.at([0, .92, -.42], null, k, () => {
         b.add(warp(box(.62, .6, .34, .1, 5), p => { p.x *= 1 - p.y * .18; }), 'saddle'); b.add(warp(box(.64, .2, .38, .08, 4), p => { p.z -= p.y * .1; }), 'leatherD', [0, .26, -.02]); for (const x of [-.16, .16]) { b.add(box(.06, .3, .05, .015), 'leatherD', [x, .06, -.18]); b.add(box(.085, .07, .03, .012), 'gold', [x, .0, -.2]); }
         b.add(cyl(.13, .13, .74, 20, .03), 'cloth1', [0, .46, -.02], [0, 0, PI / 2]); for (const x of [-.2, .2]) b.add(tor(.135, .018, 20, 6), 'leatherD', [x, .46, -.02], [0, 0, PI / 2]); b.add(sph(.1, 14, 10), 'cloth2', [-.38, -.12, -.02], null, [.8, 1.15, .9]); b.add(cyl(.1, .1, .15, 16, .02), 'steel', [.38, -.12, -.02]);
