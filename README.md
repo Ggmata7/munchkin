@@ -28,7 +28,7 @@ Ao publicar uma versão nova, troque o número de `CACHE` em `sw.js` para os cel
 
 ## Créditos
 
-- Personagens, objetos e peças do cenário: [KayKit](https://kaylousberg.com), de Kay Lousberg (CC0), com cabelos, raças, equipamentos e montarias feitos para este app.
+- Personagens, objetos e peças do cenário: [KayKit](https://kaylousberg.com), de Kay Lousberg (CC0), com cabelos, raças, equipamentos e montarias feitos para este app. Os dois cenários foram renderizados no Blender com essas peças; as vistas das janelas (castelo e vulcão) foram feitas para este app.
 - Monstros: [Quaternius](https://quaternius.com) (CC0).
 - Ícones: [game-icons.net](https://game-icons.net) (CC BY 3.0).
 - Efeitos sonoros gravados: [Kenney](https://kenney.nl) (CC0).

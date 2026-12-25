@@ -48,15 +48,15 @@ const isOpen = id => !$('#' + id).classList.contains('hidden');
 function open(id) { hideTip(); $('#' + id).classList.remove('hidden'); sync(); }
 function close(id) { hideTip(); if (document.activeElement?.blur) document.activeElement.blur(); $('#' + id).classList.add('hidden'); if (id === 'win') Stage.slot = null; sync(); }
 function sync() {
-  app.classList.toggle('battle', ['fight', 'dice', 'coin', 'win'].some(isOpen)); $('#fight').style.visibility = isOpen('dice') ? 'hidden' : ''; Stage.host = isOpen('dice') ? $('#dcHost') : isOpen('coin') ? $('#coHost') : null;
+  Stage.glory = isOpen('win'); app.classList.toggle('battle', ['fight', 'dice', 'coin', 'win'].some(isOpen)); $('#fight').style.visibility = isOpen('dice') ? 'hidden' : ''; Stage.host = isOpen('dice') ? $('#dcHost') : isOpen('coin') ? $('#coHost') : null;
   Stage.paused = ['pick', 'duplas', 'name', 'menu'].some(isOpen); area();
 }
 document.addEventListener('click', e => { const c = e.target.closest('[data-close]'); if (c) { Sfx.play('tap'); close(c.dataset.close); return; } if (e.target.classList.contains('ovl')) close(e.target.id); });
 // diz ao palco qual faixa da tela está livre para o herói
 function area() {
-  const a = app.getBoundingClientRect(), y = e => $(e).getBoundingClientRect(); let top = y('#track').bottom - a.top + 34, bottom = y('#dock').top - a.top + 6;
-  if (isOpen('fight') || isOpen('dice')) { const f = $('#fight'), v = f.classList.contains('hidden'); if (!v) { top = y('#tugLabel').bottom - a.top + 14; bottom = y('.fp').top - a.top - 10; } } else if (isOpen('win')) { top = y('.wt').bottom - a.top + 30; bottom = y('#win .dp').top - a.top - 14; } else if (selected) bottom = y('#dock').top - a.top + 6;
-  Stage.setArea({ top, bottom, w: a.width, h: a.height });
+  const a = app.getBoundingClientRect(), y = e => $(e).getBoundingClientRect(); let top = y('#track').bottom - a.top + 50, bottom = y('#crest').top - a.top + 9, side = a.width < 400 ? 74 : 82;
+  if (isOpen('fight') || isOpen('dice')) { const f = $('#fight'), v = f.classList.contains('hidden'); if (!v) { top = y('#tugLabel').bottom - a.top + 14; bottom = y('.fp').top - a.top - 10; } } else if (isOpen('win')) { side = 10; top = y('.wt').bottom - a.top + 18; bottom = y('#win .dp').top - a.top - 14; } else if (selected) bottom = y('#dock').top - a.top + 6;
+  Stage.setArea({ top, bottom, side, w: a.width, h: a.height });
 }
 
 /* ---------------- slots ---------------- */
@@ -103,9 +103,9 @@ function render() {
   setTxt($('#powNum'), power()); $('#crest').classList.toggle('cursed', S.curse); const pk = packedCount(); $('#sum').innerHTML = `Nível <b>${S.level}</b> + Itens <b>${equipTotal()}</b>${S.curse ? ' − Maldição <b>5</b>' : ''}${pk ? ` ${ico('knapsack')}<b>${pk}</b>` : ''}`;
   const g = $('#btnGender'); g.classList.toggle('f', S.gender === 'F'); g.firstElementChild.innerHTML = icon(S.gender === 'F' ? 'female' : 'male'); g.lastElementChild.textContent = S.gender === 'F' ? 'Mulher' : 'Homem'; const c = $('#btnCurse'); c.classList.toggle('on', S.curse); c.lastElementChild.textContent = S.curse ? '−5 ativo' : 'Maldição';
   $('#raceName').textContent = S.races.map(r => cname(RACES[r])).join(' e '); $('#className').textContent = S.classes.map(r => cname(CLASSES[r])).join(' e '); $('#teamTxt').textContent = S.myTeam ? (S.myTeam.b ? `${S.myTeam.a} e ${S.myTeam.b}` : `${S.myTeam.a} (solo)`) : 'Sem dupla';
-  renderSlots(); renderInsp(); chips(); renderName(); Stage.update(visual()); if (Stage.ok) { Stage.portrait($('#raceBtn canvas'), { races: S.races.slice(0, 2), classes: ['none'], gender: S.gender }); Stage.portrait($('#classBtn canvas'), { races: S.races.slice(0, 2), classes: S.classes.slice(0, 2), gender: S.gender, slots: { head: { b: S.classes[0] === 'none' ? 1 : 12, on: true }, armor: { b: 12, on: true } } }); } save();
+  renderSlots(); renderInsp(); chips(); renderName(); Stage.update(visual()); if (Stage.ok) { Stage.portrait($('#raceBtn canvas'), { races: S.races.slice(0, 2), classes: ['none'], gender: S.gender }); $('#classBtn').querySelectorAll('canvas').forEach((c, i) => { c.parentElement.classList.toggle('hidden', !S.classes[i]); if (S.classes[i]) Stage.emblem(c, S.classes[i]); }); } $('#raceBtn .med').dataset.k = S.races[0]; $('#classBtn').querySelectorAll('.med').forEach((m, i) => { m.dataset.k = S.classes[i] || ''; }); $('#classBtn').classList.toggle('duo', S.classes.length > 1); save();
 }
-function renderName() { const t = $('#nameTag'), n = displayName(); t.classList.toggle('empty', !n); t.textContent = n || 'Dar um nome'; }
+function renderName() { const t = $('#nameTag'), n = displayName(); t.classList.toggle('empty', !n); t.innerHTML = n ? `<u>${S.level}</u><b>${esc(n)}</b>` : 'Dar um nome'; }
 const chip = (host, ic, lb, cls, fn) => { const b = el('button', 'chip ' + cls, ico(ic) + `<span>${lb}</span>`); b.onclick = () => { buzz(8); fn(b); }; host.append(b); return b; };
 function chips() {
   const h = $('#chips'), x = h.scrollLeft; h.innerHTML = ''; const ep = isEpic();
@@ -116,7 +116,7 @@ function chips() {
   if (S.superMunchkin && S.classes.length === 1 && S.classes[0] !== 'none') { const n = CLASSES[S.classes[0]].n; chip(h, 'domino-mask', 'Só vantagens', 'c', b => showTip(b, `<b>Super Munchkin com 1 classe:</b> todas as vantagens de ${n} e nenhuma desvantagem. Monstros não ganham bônus contra você por ser ${n}.`)); }
   const n = bigCount(), lim = bigLimit(); if (n) { const over = n > lim; const c = chip(h, 'weight', over ? `${n} Grandes: passou do limite` : `${n} Item${n > 1 ? 's' : ''} Grande${n > 1 ? 's' : ''}`, over ? 'warn' : '', b => showTip(b, over ? `<b>${n} Itens Grandes!</b> Só dá para carregar ${lim}${lim > 1 ? ' (poderes Épicos)' : ''}, a não ser que você seja Anão. Alguns Seguidores carregam +1 Grande. Montaria não conta.` : hasRace('dwarf') ? '<b>Anão:</b> carrega quantos Itens Grandes quiser.' : `<b>${n} de ${lim}</b> Item${lim > 1 ? 's' : ''} Grande${lim > 1 ? 's' : ''}. Montaria não conta.`)); if (over) h.prepend(c); } h.scrollLeft = x;
 }
-function winCheck(ms = 900) { if (S.level >= maxLevel()) setTimeout(() => { $('#winTitle').textContent = `Nível ${maxLevel()}`; open('win'); Sfx.play('fanfare'); if (Stage.ok) { Stage.coins.rain(60); Stage.react('cheer'); } }, ms); }
+function winCheck(ms = 900) { if (S.level >= maxLevel()) setTimeout(() => { $('#winTitle').textContent = `Nível ${maxLevel()}`; $('#winWho').textContent = displayName() ? `${displayName()} venceu o Munchkin!` : 'Você venceu o Munchkin!'; open('win'); Sfx.play('fanfare'); if (Stage.ok) { Stage.coins.rain(60); Stage.react('cheer'); } }, ms); }
 function changeLevel(d) {
   buzz(); if (d > 0 && S.level >= maxLevel()) return;
   if (d > 0 && S.level >= killLockAt()) { const nx = S.level + 1; bump($('#lvlNum')); if (hasRace('elf')) { showTip($('#lvlPlus'), `Nível ${nx} só matando monstro. Mas o nível que o <b>Elfo</b> ganha ajudando alguém a matar também vale!`, [{ label: `Ajudei a matar: Nível ${nx}`, fn: () => { S.level = nx; Sfx.play('up'); Stage.react('level'); render(); winCheck(); } }]); return; } Sfx.play('unequip'); toast(`Nível ${nx} só matando um monstro!`); return; }
@@ -153,7 +153,7 @@ $('#pickTog').onclick = () => { buzz(); Sfx.play('tap'); if (kind === 'race') { 
 let busy = false;
 function openFight() { if (busy) return; buzz(); Sfx.play('tap'); Sfx.sample('dash', .4); select(null); renderFight(); open('fight'); Stage.combat(S.combat.monster); area(); }
 function renderFight() {
-  const c = S.combat, me = heroCombat(), mo = c.monster, d = me - mo, win = winsNow(); setTxt($('#cbHero'), me); setTxt($('#cbMon'), mo); setTxt($('#cbHelp'), c.helper); setTxt($('#cbMod'), sgn(c.mod)); const p = 50 + 44 * Math.tanh(d / 6); $('#tugFill').style.width = p + '%'; $('#tugKnot').style.left = p + '%';
+  const c = S.combat, me = heroCombat(), mo = c.monster, d = me - mo, win = winsNow(); $('#fight .me small').textContent = displayName() || 'Você'; setTxt($('#cbHero'), me); setTxt($('#cbMon'), mo); setTxt($('#cbHelp'), c.helper); setTxt($('#cbMod'), sgn(c.mod)); const p = 50 + 44 * Math.tanh(d / 6); $('#tugFill').style.width = p + '%'; $('#tugKnot').style.left = p + '%';
   const l = $('#tugLabel'); l.className = win ? 'win' : 'lose'; const need = -d + (hasClass('warrior') ? 0 : 1); l.textContent = win ? (d ? `Vencendo por ${d}` : 'Empate: o Guerreiro vence') : need === 1 ? 'Falta 1 para vencer' : `Faltam ${need} para vencer`;
   $('#cbBreak').innerHTML = `Nível <b>${S.level}</b> + Itens <b>${equipTotal()}</b>${c.helper ? ` + Ajudante <b>${c.helper}</b>` : ''}${c.mod ? ` ${c.mod > 0 ? '+' : '−'} Bônus <b>${Math.abs(c.mod)}</b>` : ''}${S.curse ? ' − Maldição <b>5</b>' : ''}`;
   const h = $('#cbChips'), x = h.scrollLeft; h.innerHTML = ''; const add = (ic, lb, t, cls = '') => chip(h, ic, lb, cls, b => showTip(b, t));

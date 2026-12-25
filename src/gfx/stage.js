@@ -4,7 +4,7 @@ import { Lib, grab } from './lib.js'; import { GL } from './gl.js'; import { Her
 import { Squire, Tray, Coins, trinket } from './props.js'; import { Monster, monsterFor } from './monster.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wait = ms => new Promise(r => setTimeout(r, ms));
 const FLOOR = -.28, FOV = 30, DIR = V(0, 1.65, 12).normalize();
-const FOCUS = { head: [1.82, 1.75, .1], armor: [1.0, 1.7, .15], boots: [.42, 1.35, .3], hand1: [1.0, 2.0, .5, -.5], hand2: [.95, 2.0, -.45, .5], extras: [1.25, 1.5, .1], mount: [1.0, 2.6, -.1], hireling: [.6, 1.7, 0, .7] };
+const FOCUS = { head: [1.5, 1.75, .1], armor: [1.05, 1.7, .15], boots: [.46, 1.35, .3], hand1: [1.12, 2.4, .5, -.3], hand2: [1.1, 2.4, -.5, .28], extras: [1.3, 1.5, .1], mount: [1.0, 2.6, -.1], hireling: [.6, 1.7, 0, .7] };
 const tex = async n => { const b = globalThis.__BIN?.[n], url = b ? 'data:image/webp;base64,' + b : URL.createObjectURL(await grab('assets/' + n)), t = await new THREE.TextureLoader().loadAsync(url); URL.revokeObjectURL(url); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
 
 const s0 = t => [0, 1, 5, 10, 15, 20, 25, 30][t];
@@ -18,15 +18,16 @@ export const Stage = {
     GL.step = 'preparar a luz'; const r = this.r = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.06; r.shadowMap.enabled = low < 2; r.shadowMap.type = THREE.PCFSoftShadowMap; r.autoClear = false; r.info.autoReset = false;
     this.pr = Math.min(devicePixelRatio || 1, [2, 1.5, 1.25][low]); const pm = new THREE.PMREMGenerator(r); this.env = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
     GL.step = 'baixar os modelos';
-    const [, hall, arena] = await Promise.all([Lib.load(), tex('bg-hall.webp'), tex('bg-arena.webp')]);
+    const [, hall, arena] = await Promise.all([Lib.load(), tex('bg-hall2.webp'), tex('bg-arena2.webp')]);
     GL.step = 'montar a cena'; const s = this.scene = new THREE.Scene(); s.environment = this.env; s.environmentIntensity = .6; this.cam = new THREE.PerspectiveCamera(FOV, .5, .3, 60); this.look = V(0, .95, 0); this.dist = 12;
     this.backdrop(hall, arena); this.lights(); this.world = new THREE.Group(); s.add(this.world); this.hero = new Hero(); this.world.add(this.hero.root); this.coins = new Coins(s); this.tray = new Tray(this.env); this.fade = 0; this.dim = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float a;void main(){gl_FragColor=vec4(.035,.02,.07,a);}' })); this.dim.frustumCulled = false;
     this.pulse = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 72), new THREE.MeshBasicMaterial({ color: '#ffd66b', transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); this.pulse.rotation.x = -Math.PI / 2; this.pulse.position.y = .02; this.pulse.visible = false; s.add(this.pulse);
+    this.rays = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, a: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){p=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p; uniform float t,a; void main(){ float r=length(p), g=atan(p.y,p.x); float s=smoothstep(-.12,.12,sin(g*9.+t)); gl_FragColor=vec4(vec3(1.,.66,.22)*(s*.34+.22)*a*smoothstep(1.,.08,r),1.); }' })); this.rays.position.set(0, 1.35, -1.6); this.rays.visible = false; s.add(this.rays);
     this.resize(); this.drag(canvas); this.ok = true; GL.step = 'primeiros quadros'; this.loop();
   },
   /* cenário pintado em alta qualidade e projetado no chão e na parede: a câmera se move e a profundidade acompanha */
   backdrop(hall, arena) {
-    const c = new THREE.PerspectiveCamera(34, 1080 / 1640, .1, 100); c.position.set(0, 2.6, 12); c.lookAt(0, .95, 0); c.updateMatrixWorld(true); const M = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+    const c = new THREE.PerspectiveCamera(46, 1200 / 2000, .1, 100); c.position.set(0, 2.6, 12); c.lookAt(0, .95, 0); c.updateMatrixWorld(true); const M = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
     const m = this.bg = new THREE.ShaderMaterial({ uniforms: { A: { value: hall }, B: { value: arena }, k: { value: 0 }, M: { value: M }, f: { value: 1 } }, side: THREE.DoubleSide, depthWrite: true,
       vertexShader: 'uniform mat4 M; varying vec4 q; void main(){ vec4 w=modelMatrix*vec4(position,1.); q=M*w; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: 'uniform sampler2D A,B; uniform float k,f; varying vec4 q; void main(){ vec2 u=clamp(q.xy/q.w*.5+.5,.001,.999); vec3 b=texture2D(B,u).rgb; b=mix(vec3(dot(b,vec3(.3,.5,.2))),b,.86)*vec3(.74,.7,.86); vec3 c=k<=0.?texture2D(A,u).rgb:mix(texture2D(A,u).rgb,b,k); vec2 p=u-vec2(.5,.62); c*=(1.-.5*dot(p,p)*vec2(1.).x)*f; gl_FragColor=linearToOutputTexel(vec4(c,1.)); }' });
@@ -41,22 +42,25 @@ export const Stage = {
   /* ---------- câmera ---------- */
   setArea(a) { Object.assign(this.area, a); this.resize(); },
   resize() { const { w, h } = this.area; if (!this.cam || !w || !h) return; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.snap = true; },
-  place(y, tall, x = 0) { // põe 'tall' unidades de altura dentro da faixa livre da tela
-    const { top, bottom, h, w } = this.area; let ppu = Math.min((bottom - top) / tall, w / (this.mode === 'combat' ? 3.4 : this.slot ? 2.2 : 3.05)); this.ppu = ppu; const vis = h / ppu; if (vis > 7.15) this.ppu = ppu = h / 7.15; const d = h / ppu / (2 * Math.tan(FOV * Math.PI / 360)); const cy = (top + bottom) / 2; return { d, x, y: y + (cy - h / 2) / ppu };
+  place(y, tall, wide, x = 0) { // põe 'tall' x 'wide' unidades na faixa livre da tela, com os pés perto do escudo de Poder
+    const { top, bottom, h, w } = this.area, ppu = this.ppu = Math.max(h / 9.3, Math.min((bottom - top) / tall, w / wide)), d = h / ppu / (2 * Math.tan(FOV * Math.PI / 360)), slack = bottom - top - tall * ppu, cy = (top + bottom) / 2 + slack * (slack > 0 ? .3 : .5); return { d, x, y: y + (cy - h / 2) / ppu };
   },
   focusOf() { const c = this.hero.cfg; return this.slot === 'hand1' && c?.classes[0] === 'bard' ? [.85, 1.9, .1] : this.slot === 'hand2' && c?.classes[0] === 'bard' ? [.6, 1.7, .5, -.4] : this.slot === 'hand1' && c?.twoHanded && ['warrior', 'none', 'cleric'].includes(c.classes[0]) ? [1.05, 2.5, -.1, .2] : FOCUS[this.slot]; },
   goal() {
-    if (this.mode === 'combat') return this.place(1.12, 3.1); if (this.slot) { const f = this.focusOf(), k = this.hero.riding && this.slot !== 'mount' ? 1.05 * this.hs : 0; return this.place(f[0] * this.hs + k * .8, f[1], f[3] || 0); }
-    const tall = this.tall || 3.1; return this.place(tall / 2 - .04, tall);
+    if (this.mode === 'combat') return this.place(1.3, 3.1, 4.25, .08); if (this.slot) { const f = this.focusOf(), k = this.hero.riding && this.slot !== 'mount' ? 1.05 * this.hs : 0; return this.place(f[0] * this.hs + k * .8 - .12, f[1], f[1] > 1.9 ? 3.05 : 2.6, f[3] || 0); }
+    const tall = this.tall || 3.1, { w, side = 0 } = this.area, [a, b] = this.span || [-1.1, 1.1], mid = Math.max(-.16, Math.min(.16, (a + b) / 2)); return this.place(tall / 2 - .04, tall, Math.max(3, Math.min(4.15, w / (w / 2 - side) * Math.max(mid - a, b - mid))), mid);
   },
   /* ---------- herói ---------- */
   apply(cfg) {
     const h = this.hero, mt = cfg.slots.mount, hi = cfg.slots.hireling, ch = h.set(cfg);
     const mk = mt.b > 0 && mt.on ? [mountKind(cfg.classes[0]), cfg.classes[0], tierOf(mt.b), cfg.races[0]].join() : ''; if (mk !== (this.mk || '')) { this.mk = mk; h.ride(mk ? new Mount(cfg.classes[0], tierOf(mt.b), cfg.races[0]) : null); }
     const hk = hi.b > 0 && hi.on ? [tierOf(hi.b), cfg.classes[0], cfg.races[0], cfg.gender].join() : ''; if (hk !== (this.hk || '')) { this.hk = hk; if (this.squire) { this.squire.root.removeFromParent(); this.squire.dispose(); this.squire = null; } if (hk) { this.squire = new Squire(hi.b, cfg); this.world.add(this.squire.root); } }
-    this.hs = h.riding ? .75 : 1; h.root.scale.setScalar(this.hs); this.measure(); if (!h.busy) h.idle(); return ch;
+    this.hs = h.riding ? .75 : 1; h.root.scale.setScalar(this.hs); this.measure(); this.again = .5; if (!h.busy) h.idle(); return ch;
   },
-  measure() { const h = this.hero; h.root.updateMatrixWorld(true); const b = new THREE.Box3(); h.bones.head.traverse(o => { if (o.isMesh) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); this.topY = b.max.y; this.tall = Math.max(3.1, Math.min(3.9, this.topY + .36)); },
+  measure() { const h = this.hero; h.update(0); h.root.updateMatrixWorld(true); const b = new THREE.Box3(); h.bones.head.traverse(o => { if (o.isMesh) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); this.topY = b.max.y; this.tall = Math.max(2.9, Math.min(3.9, this.topY + .2));
+    // largura real com o que está nas mãos e na cabeça: a câmera recua até tudo caber entre as caixas
+    let lo = -.95, hi = .95; const inv = h.root.matrixWorld.clone().invert(), m = new THREE.Matrix4(), v = V(); for (const k of ['hand1', 'hand2', 'head']) for (const g of h.slots[k]?.objs || []) g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, n = Math.max(1, p.count / 160 | 0); m.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < p.count; i += n) { const x = v.fromBufferAttribute(p, i).applyMatrix4(m).x * (k === 'head' ? .92 : 1); if (x < lo) lo = x; if (x > hi) hi = x; } });
+    this.span = h.riding ? [-1.45, 1.3] : [lo * this.hs, hi * this.hs]; },
   update(cfg) { // troca de raça, classe ou sexo acontece no meio de um giro
     if (!this.ok) { this.pend = cfg; return; } const id = [cfg.races, cfg.classes, cfg.gender].join('|'), was = this.id; this.id = id; if (was && was !== id && !this.paused) { this.next = cfg; this.turn = { t: 0 }; } else if (this.turn && this.next) this.next = cfg; else this.apply(cfg);
   },
@@ -90,11 +94,19 @@ export const Stage = {
     else { const it = new Item(k, cls, t, race, two); it.parts.forEach(p => { const m = new THREE.Mesh(p.geo, it.mat); g.add(m); }); free = () => it.dispose(); if (k === 'hand1' || (k === 'hand2' && cls === 'thief')) { o.roll = cls === 'bard' ? -.75 : -.7; o.yaw = cls === 'bard' ? 0 : .35; o.pitch = 0; } if (k === 'hand2' && cls !== 'thief') { o.yaw = -.4; o.pitch = .05; } }
     return { g, free, ...o };
   },
-  portrait(cv, cfg, full) { const key = JSON.stringify([cfg, full]); this.thumb(cv, key, () => { const h = new Hero(), g = new THREE.Group(); h.set(cfg); h.idle(); h.update(.25); h.update(0); g.add(h.root); h.root.updateMatrixWorld(true); const s = h.scaler.scale.y; return { g, free: () => h.dispose(), yaw: -.3, pitch: .06, pad: 1, box: full ? new THREE.Box3(V(-1.05, 0, -.4), V(1.05, 2.72, .4)) : new THREE.Box3(V(-.72 * s, 1.02 * s, -.5), V(.72 * s, (cfg.slots ? 2.5 : 2.32) * s, .5)) }; }); },
+  portrait(cv, cfg, full) { const key = JSON.stringify([cfg, full]); this.thumb(cv, key, () => { const h = new Hero(), g = new THREE.Group(); h.set(cfg); h.idle(); h.update(.25); h.update(0); g.add(h.root); h.root.updateMatrixWorld(true); const s = h.scaler.scale.y; return { g, free: () => h.dispose(), yaw: -.3, pitch: .06, pad: 1, box: full ? new THREE.Box3(V(-.9, .5, -.4), V(.9, 2.72, .4)) : new THREE.Box3(V(-.72 * s, 1.02 * s, -.5), V(.72 * s, (cfg.slots ? 2.5 : 2.32) * s, .5)) }; }); },
+  fitBox(m, asp) { const c = m.box.getCenter(V()), z = m.box.getSize(V()), hh = Math.max(z.y, z.x / asp) * m.pad; return { c, hh, d: hh / 2 / Math.tan(9 * Math.PI / 180) + z.z / 2 }; },
+  fitMesh(m, asp) { // enquadra pela silhueta: cada item preenche o quadro, seja chapéu largo ou cajado fino
+    const pts = [], v = V(), see = () => { const s = Math.sin(m.pitch), k = Math.cos(m.pitch); let a = 1e9, b = -1e9, e = 1e9, f = -1e9, n = 1e9, q = -1e9; for (const p of pts) { const y = p.y * k - p.z * s, z = p.y * s + p.z * k; if (p.x < a) a = p.x; if (p.x > b) b = p.x; if (y < e) e = y; if (y > f) f = y; if (z < n) n = z; if (z > q) q = z; } return { a, b, e, f, n, q, s, k }; };
+    (m.part || m.g).traverse(o => { if (!o.isMesh || !o.visible) return; const p = o.geometry.attributes.position, n = Math.max(1, p.count / 500 | 0); for (let i = 0; i < p.count; i += n) pts.push(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).clone()); });
+    let r = see(); if (!m.roll && (r.b - r.a) / (r.f - r.e) > 1.35) { m.pitch = .62; r = see(); } const x = (r.a + r.b) / 2, y = (r.e + r.f) / 2, z = (r.n + r.q) / 2, hh = Math.max(r.f - r.e, (r.b - r.a) / asp) * 1.1; return { c: V(x, y * r.k + z * r.s, z * r.k - y * r.s), hh, d: hh / 2 / Math.tan(9 * Math.PI / 180) + (r.q - r.n) * .32 };
+  },
+  // brasão da classe: a arma típica dela, sozinha
+  emblem(cv, cls) { const t = cls === 'none' ? 1 : 4; this.thumb(cv, 'emb' + cls, () => this.itemModel('hand1', { slots: {} }, cls, t, 'human', false)); },
   drawThumb({ cv, make }) {
     const W = cv.width, H = cv.height, r = this.r, pr = this.r.getPixelRatio(); if (!this.ts) { const s = this.ts = new THREE.Scene(); s.environment = this.env; s.environmentIntensity = .75; const a = new THREE.DirectionalLight('#fff3df', 2.6); a.position.set(-2, 4, 5); const b = new THREE.DirectionalLight('#9ab8ff', 1.8); b.position.set(3, 3, -4); s.add(a, b); this.tc = new THREE.PerspectiveCamera(18, 1, .1, 60); }
     let m; try { m = make(); } catch (e) { console.error(e); return; } const piv = new THREE.Group(), roll = new THREE.Group(); roll.add(m.g); piv.add(roll); this.ts.add(piv); m.g.rotation.y = 0; roll.rotation.z = m.roll || 0; piv.rotation.y = m.yaw; piv.updateMatrixWorld(true);
-    const b = m.box ? m.box : new THREE.Box3().setFromObject(m.part || m.g), c = b.getCenter(V()), z = b.getSize(V()), asp = W / H, hh = Math.max(z.y, z.x / asp, m.box ? 0 : z.z * .55 / asp) * m.pad, d = hh / 2 / Math.tan(9 * Math.PI / 180) + z.z / 2; this.tc.aspect = asp; this.tc.position.set(c.x, c.y + Math.sin(m.pitch) * d, c.z + Math.cos(m.pitch) * d); this.tc.lookAt(c); this.tc.updateProjectionMatrix();
+    const asp = W / H; let { c, hh, d } = m.box ? this.fitBox(m, asp) : this.fitMesh(m, asp); this.tc.aspect = asp; this.tc.position.set(c.x, c.y + Math.sin(m.pitch) * d, c.z + Math.cos(m.pitch) * d); this.tc.lookAt(c); this.tc.updateProjectionMatrix();
     r.setRenderTarget(null); r.setViewport(0, 0, W / pr, H / pr); r.setScissor(0, 0, W / pr, H / pr); r.setScissorTest(true); r.setClearColor(0, 0); r.clear(); const sh = r.shadowMap.enabled; r.shadowMap.enabled = sh; r.render(this.ts, this.tc);
     const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(r.domElement, 0, r.domElement.height - H, W, H, 0, 0, W, H); r.setScissorTest(false); this.ts.remove(piv); m.free(); cv.classList.add('ready');
   },
@@ -115,12 +127,13 @@ export const Stage = {
     if (!this.held) { this.yaw += this.spinV * dt; this.spinV *= Math.exp(-dt * 3.2); this.idleT = (this.idleT || 0) + dt; if (this.idleT > 3.5 || this.slot || C) { this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw)); this.yaw = damp(this.yaw, 0, 3.5, dt); } }
     const f = this.slot && this.focusOf(); this.fy = damp(this.fy ?? .12, C ? (h.riding ? 1.3 : .62) : f ? f[2] : h.riding ? 0 : .12, 6, dt); h.root.rotation.y = this.fy + this.yaw + tw + (this.flee ? Math.PI * .75 : 0) * (this.flee || 0);
     if (this.lunge) { this.lunge = Math.max(0, this.lunge - dt * 1.5); } const lg = this.lunge ? Math.sin(Math.min(1, (1 - this.lunge) * 1.2) * Math.PI) * .5 : 0; this.hx = damp(this.hx || 0, C ? (h.riding ? -.7 : -.8) - (this.flee ? .9 : 0) : 0, 7, dt); h.root.position.x = this.hx + lg; h.root.position.z = damp(h.root.position.z, C ? .15 : 0, 7, dt); const hs = this.hs * (C ? h.riding ? .8 : .86 : 1); this.hsc = damp(this.hsc || hs, hs, 7, dt); h.root.scale.setScalar(this.hsc);
-    h.update(dt); if (this.squire) { const q = this.squire, on = !C; q.root.visible = this.sqs > .02 || on; this.sqs = damp(this.sqs || 0, on ? .5 : 0, 7, dt); q.root.scale.setScalar(Math.max(.001, this.sqs)); const sx = Math.max(.42, Math.min(.8, (this.area.w / 2 - 82) / (this.ppu || 140) - .2)); q.root.position.set(sx, 0, h.riding ? .95 : .72); q.root.rotation.y = -.22 + this.yaw * .3; q.update(dt); }
+    h.update(dt); if (this.again > 0 && (this.again -= dt) <= 0 && !C) this.measure(); if (this.squire) { const q = this.squire, on = !C; q.root.visible = this.sqs > .02 || on; this.sqs = damp(this.sqs || 0, on ? .5 : 0, 7, dt); q.root.scale.setScalar(Math.max(.001, this.sqs)); const sx = Math.max(.42, Math.min(1, (this.area.w / 2 - 82) / (this.ppu || 140) - .24)); q.root.position.set(sx, 0, h.riding ? .95 : .72); q.root.rotation.y = -.22 + this.yaw * .3; q.update(dt); }
     this.mon?.update(dt); if (this.gone) { this.gone.update(dt); if (this.gone.root.scale.x < .02) { this.gone.dispose(); this.gone = null; } } this.coins.update(dt);
     this.mix = damp(this.mix || 0, C ? 1 : 0, 6, dt); if (Math.abs(this.mix - (C ? 1 : 0)) < .004) this.mix = C ? 1 : 0; const k = this.mix; this.bg.uniforms.k.value = k; const t = this.time = (this.time || 0) + dt, fl = Math.sin(t * 9.1) * .5 + Math.sin(t * 5.3 + 1) * .5; this.bg.uniforms.f.value = 1 + fl * .012; this.shadowDisc.scale.setScalar(1 + k * .8);
     this.warm.intensity = 1.1 + fl * .16 + k * .9; this.warm.color.setRGB(1, .33 - k * .16, .07 - k * .03); this.back.color.setRGB(.22 + k * .5, .38 - k * .2, 1 - k * .75); this.key.color.setRGB(1, .87 - k * .06, .69 - k * .04); RIM.color.value.setRGB(1, .7 - k * .32, .35 - k * .2); this.curse = Math.max(0, (this.curse || 0) - dt * .8); if (this.curse) { this.key.color.lerp(new THREE.Color('#a04dff'), this.curse); }
     if (this.ringT !== undefined) { this.ringT += dt * 1.5; const u = this.ringT, p = this.pulse; p.visible = u < 1; p.scale.setScalar(.4 + (1 - (1 - u) ** 3) * 1.15); p.material.opacity = Math.max(0, 1 - u) * .85; if (u >= 1) this.ringT = undefined; }
     const g = this.goal(), q = this.snap ? 1e3 : 5.2; this.snap = false; this.look.x = damp(this.look.x, g.x * .85, q, dt); this.look.y = damp(this.look.y, g.y, q, dt); this.dist = damp(this.dist, g.d, q, dt); this.shake = Math.max(0, (this.shake || 0) - dt * 2); const sh = this.shake * .07; this.cam.position.copy(this.look).addScaledVector(DIR, this.dist); this.cam.position.x += (Math.random() - .5) * sh; this.cam.position.y += (Math.random() - .5) * sh; this.cam.lookAt(this.look); this.cam.updateMatrixWorld(true);
+    const gl = this.rays.material.uniforms; gl.t.value += dt * .35; gl.a.value = damp(gl.a.value, this.glory ? 1 : 0, 4, dt); this.rays.visible = gl.a.value > .01;
     this.dimA = damp(this.dimA || 0, this.host ? .72 : 0, 9, dt); if (this.host) this.tray.update(dt);
   },
   frame(dt) {
