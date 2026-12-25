@@ -124,7 +124,7 @@ export const Stage = {
     if (!this.ok) return; const r = this.r, { w, h } = this.area; r.info.reset(); if (this.thumbs.length) { this.drawThumb(this.thumbs.shift()); if (this.thumbs.length > 3) this.drawThumb(this.thumbs.shift()); }
     this.tick(dt); if (this.paused && !this.host) { this.pf = ((this.pf || 0) + 1) % 3; } r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setClearColor('#0b0714', 1); r.clear(); r.render(this.scene, this.cam);
     if (this.dimA > .01) { this.dim.material.uniforms.a.value = this.dimA; r.render(this.dim, this.cam); }
-    if (this.host) { const b = this.host.getBoundingClientRect(), c = r.domElement.getBoundingClientRect(), s = Math.min(b.width, b.height), x = b.left - c.left + (b.width - s) / 2, y = h - (b.top - c.top + (b.height + s) / 2); if (s > 10) { r.clearDepth(); r.setViewport(x, y, s, s); r.render(this.tray.scene, this.tray.cam); r.setViewport(0, 0, w, h); } }
+    if (this.host) { const b = this.host.getBoundingClientRect(), c = r.domElement.getBoundingClientRect(), s = Math.min(b.width, b.height), x = b.left - c.left + (b.width - s) / 2, y = h - (b.top - c.top + (b.height + s) / 2); if (s > 10) { r.clearDepth(); this.tray.cam.setViewOffset(s, s, -x, -(h - y - s), w, h); r.render(this.tray.scene, this.tray.cam); } }
     this.listeners.frame?.();
   },
 };

@@ -1,15 +1,38 @@
 # Munchkin 3D Companion
 
-App de apoio para Munchkin (Jogo Base + Expansões 2, 3 e 4, com a variante Epic Munchkin até o Nível 20).
+App de apoio para Munchkin (Jogo Base + Expansões 2, 3 e 4, com a variante Epic Munchkin até o Nível 20): nível, equipamentos, combate, fuga no dado, duplas e moeda, com o seu herói montado em 3D.
 
 **Jogar / instalar:** https://ggmata7.github.io/munchkin/
 
-No iPhone: abra o link no Safari → Compartilhar → Adicionar à Tela de Início. Depois de instalado, funciona sem internet.
+No iPhone: abra o link no Safari → Compartilhar → Adicionar à Tela de Início. Depois de aberto uma vez, funciona sem internet.
 
-Ao publicar uma versão nova, troque o número de `CACHE` em `sw.js` para os celulares baixarem a atualização.
+## Como o projeto é montado
+
+| Pasta | O que tem |
+| --- | --- |
+| `src/rules.js` | regras, estado salvo e contas; não depende do visual |
+| `src/app.js`, `src/index.html`, `src/style.css` | telas |
+| `src/gfx/` | palco 3D (three.js): herói, equipamentos por classe e grau, montarias, monstros, dado, câmera |
+| `src/sfx.js` | sons |
+| `assets/` | modelos, cenários e sons prontos |
+| `tools/build.mjs` | junta tudo em `index.html` |
+| `tools/build-models.mjs` | gera `assets/*.glb` a partir dos pacotes originais |
+
+`index.html` é gerado: edite em `src/` e rode `npm install && npm run build`. `node tools/build.mjs --preview preview.html` gera um arquivo único com tudo embutido.
+
+Ao publicar uma versão nova, troque o número de `CACHE` em `sw.js` para os celulares baixarem a atualização. Arquivo novo em `assets/` também entra na lista `FILES`.
 
 ## Testes
 
-`npm install && npx playwright install chromium && npm test` abre o app num Chromium sem GPU, confere as contas de poder, carrega estados salvos corrompidos e monta/anima todas as combinações de raça × classe × gênero × tier × montaria nos dois estilos de boneco (chibi e clássico), falhando em qualquer erro de console. O mesmo teste roda no GitHub Actions a cada PR. `npm run test:quick` usa menos tiers.
+`npm test` abre o app num Chromium sem GPU e joga: contas de poder, estados salvos corrompidos, combate, fuga (a face de cima do dado tem de ser o resultado), morte, vitória, modo Épico, duplas, moeda, uso sem internet, telas de 320 a 428 px e todas as combinações de raça × classe × sexo × grau. Falha em qualquer erro no console. O mesmo teste roda no GitHub Actions a cada PR; `npm run test:quick` usa menos graus.
 
-Para depurar o visual: `index.html?nomerge` desliga a fusão de malhas estáticas (útil para inspecionar peças individuais), e no console `Engine.mood('happy',2)` testa as expressões.
+## Créditos
+
+- Personagens, objetos e peças do cenário: [KayKit](https://kaylousberg.com), de Kay Lousberg (CC0), com cabelos, raças, equipamentos e montarias feitos para este app.
+- Monstros: [Quaternius](https://quaternius.com) (CC0).
+- Ícones: [game-icons.net](https://game-icons.net) (CC BY 3.0).
+- Efeitos sonoros gravados: [Kenney](https://kenney.nl) (CC0).
+- Fontes: Lilita One e Nunito (SIL OFL 1.1).
+- 3D: [three.js](https://threejs.org) (MIT).
+
+App de fã, sem ligação com a Steve Jackson Games. Munchkin é marca da Steve Jackson Games.

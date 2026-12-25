@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node tools/build.mjs",
+    "build:models": "node tools/build-models.mjs",
     "test": "node tests/smoke.mjs",
     "test:quick": "node tests/smoke.mjs --quick"
   },

@@ -180,8 +180,8 @@ $('#btnFight').onclick = openFight; $('#win1').onclick = () => victory(1); $('#w
 let F = {}, dMode = 'flee', rolling = false; const d6 = () => 1 + Math.floor(Math.random() * 6);
 const res = (html, cls = '') => { $('#dcRes').className = cls; $('#dcRes').innerHTML = html; };
 const btns = list => { const h = $('#dcBtns'); h.innerHTML = ''; let row; list.forEach(([t, cls, fn, ic, half]) => { const b = el('button', 'cta ' + cls, (ic ? ico(ic) : '') + `<span>${t}</span>`); b.onclick = () => fn(b); if (half) { if (!row || row.childElementCount === 2) { row = el('div', 'two'); h.append(row); } row.append(b); } else { row = null; h.append(b); } }); };
-async function throwDie() { rolling = true; buzz(20); $('#dcBtns').innerHTML = ''; res('<span class="nd">Rolando…</span>'); const v = d6(); Sfx.play('flip'); await Stage.roll(v); rolling = false; buzz(15); return v; }
-function openDie(mode, title) { dMode = mode; rolling = false; $('#dcTitle').textContent = title; $('#dcMods').innerHTML = ''; $('#dcTrack').innerHTML = ''; Stage.showDie(mode === 'steal' ? 4 : 5); open('dice'); }
+async function throwDie() { rolling = true; buzz(20); const d = $('#dice .dp'); d.style.minHeight = d.offsetHeight + 'px'; $('#dcBtns').innerHTML = ''; res('<span class="nd">Rolando…</span>'); const v = d6(); Sfx.play('flip'); await Stage.roll(v); rolling = false; buzz(15); return v; }
+function openDie(mode, title) { $('#dice .dp').style.minHeight = ''; dMode = mode; rolling = false; $('#dcTitle').textContent = title; $('#dcMods').innerHTML = ''; $('#dcTrack').innerHTML = ''; Stage.showDie(mode === 'steal' ? 4 : 5); open('dice'); }
 function openFlee() { if (busy) return; buzz(); Sfx.play('tap'); F = { n: 1, i: 0, out: [], again: false, started: false, wiz: 0, v: 0, phase: 'pre', sac: false }; openDie('flee', 'Fuga'); fleeView(); }
 const fleeIntro = () => { const b = fleeBase(); res(`<span class="nd">Tire 5 ou mais para fugir</span>${b ? `<br>Seu bônus no dado: ${sgn(b)}` : ''}${F.n > 1 ? `<br>Monstro ${F.i + 1} de ${F.n}` : ''}`); };
 function fleeMods() {

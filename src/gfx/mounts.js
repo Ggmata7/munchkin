@@ -14,7 +14,7 @@ const eyes = (b, x, y, z, r, k, rx = 0) => b.both(() => b.at([x, y, z], [0, rad(
 
 export class Mount {
   constructor(cls, t, race) {
-    const k = this.kind = mountKind(cls), h = HIDE[k][t], pal = palette(cls, t, race); this.t0 = Math.random() * 9;
+    const k = this.kind = mountKind(cls), h = cls === 'cleric' && t === 6 ? ['#e6e9f2', '#8fa3c4', '#d9c3c0'] : HIDE[k][t], pal = palette(cls, t, race); this.t0 = Math.random() * 9;
     this.at = new Atlas().paint({ ...pal, hide: { c: h[0], r: .72 }, mane: { c: h[1], r: .78 }, hide2: { c: h[2], r: .74 }, mane2: { c: h[1], r: .8 }, saddle: { c: t >= 5 ? '#7a1f28' : '#8a4a28', r: .55 }, scale: { c: h[1], r: .5 }, ...(k !== 'horse' ? { gemB: { c: ['#fff3b0', EYE[k], EYE[k]], e: k === 'panther' ? '#8a5a00' : '#6a3c00', r: .2 } } : {}) });
     this.mat = heroMaterial(this.at); this.root = new THREE.Group(); this.J = {}; this[k](cls, t); const s = [0, .92, .95, .98, 1, 1.03, 1.06, 1.1][t]; this.root.scale.setScalar(s); this.scale = s;
   }
@@ -32,7 +32,7 @@ export class Mount {
       b.add(warp(sph(1, 30, 22), p => { const z = p.z; p.x *= .43 * (1 + .06 * z); p.y = p.y * .42 + .02 * z * z; p.z *= .8; }), 'hide', [0, 1.0, 0]); b.add(sph(.4, 20, 14), 'hide', [0, 1.08, .48], null, [1, 1, .85]); b.add(sph(.42, 20, 14), 'hide', [0, 1.08, -.46], null, [1.02, .98, .85]);
       if (t >= 2) this.saddle(b, 1.45, -.06, .4, t); else b.add(warp(box(.56, .05, .6, .02, 3), p => { p.y -= p.x * p.x * 1.1; }), 'cloth1', [0, 1.44, -.05]); if (t >= 3) this.cloth(b, 1.45, -.92, .32, .445, [0, 0, 0, .22, .34, .42, .46, .5][t], t, cls); b.add(warp(tor(.445, .028, 36, 8), p => { p.z *= 1; }), t >= 4 ? 'gold' : 'leatherD', [0, 1.02, .28], [rad(90), 0, 0], [1, 1, .97]);
       if (t >= 4) { b.add(warp(sheet(.9, .5, .05, 14, 8, q => 1 - q * .35), p => { const a = p.x / .45; const z = p.z; p.x = S(a) * .47; p.z = C(a) * .42 + z; }), 'steel', [0, 1.03, .52]); b.at([0, 1.06, .98], [rad(-4), 0, 0], () => gemSet(b, [0, 0, 0], .07)); }
-      if (t >= 6) b.both(() => b.at([.4, 1.22, -.42], [rad(-8), rad(74), rad(-58)], () => wing(b, { n: 8, l: t === 7 ? 1.15 : .9, w: .24, roles: t === 7 ? ['white', 'white', 'gold'] : ['black', 'cloth2', 'black'], a0: -4, a1: 74, layers: 3 })));
+      if (t >= 6) b.both(() => b.at([.4, 1.22, -.42], [rad(-8), rad(74), rad(-58)], () => wing(b, { n: 8, l: t === 7 ? 1.15 : .9, w: .24, roles: t === 7 ? ['white', 'white', 'gold'] : cls === 'cleric' ? ['white', 'metal', 'white'] : ['black', 'cloth2', 'black'], a0: -4, a1: 74, layers: 3 })));
     });
     const N = this.part('neck', [0, 1.2, .55], b => {
       b.add(tube([[0, 1.08, .5], [0, 1.4, .74], [0, 1.72, .84]], [.34, .27, .22], 14, 16), 'hide'); if (t >= 4) for (let i = 0; i < 4; i++) b.at([0, 1.3 + i * .12, .6 + i * .065], [rad(34), 0, 0], () => b.add(warp(box(.62 - i * .055, .1, .5 - i * .04, .035, 3), p => { p.y -= p.x * p.x * .4; }), i % 2 ? 'gold' : 'steel', [0, .02, -.05]));
