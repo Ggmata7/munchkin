@@ -367,3 +367,5 @@ html.fit #app::before{background:linear-gradient(#000,#0e0819 12px,#160d28f0 30p
 #win .panel{background:linear-gradient(#f6e6bf,#e9cf96 60%,#d9b676);box-shadow:inset 0 0 0 2px #fff4d6,inset 0 0 24px #a8742e66,0 0 0 3px #7a4a1c,0 10px 24px #000a;color:#4a2a10}
 #win .stats .st{background:#fff6dc80;box-shadow:inset 0 0 0 1.5px #b88a4a;color:#4a2a10}
 #win .stats .st b{color:#5a2a0a;text-shadow:none}#win .stats .st small,#win .stats .st span{color:#7a5230}#win .stats .st i{color:#a8641c}
+#allyTag{position:absolute;left:0;top:0;z-index:1;pointer-events:none;display:flex;align-items:center;gap:7px;white-space:nowrap;height:26px;padding:0 4px 0 11px;border-radius:9px;background:linear-gradient(#2c4a8a,#182a5a);box-shadow:inset 0 1px 0 #ffffff30,0 0 0 2px #4f8ae0,0 0 0 3.5px #0a1430,0 5px 10px #0008;will-change:transform}
+#allyTag b{font:400 15px/1 Lilita;color:#e8f0ff;text-shadow:0 2px 0 #0a1430}#allyTag u{text-decoration:none;font:900 11.5px/1 Nunito;color:#bfe0ff;background:#0a1430b0;border-radius:6px;padding:4px 6px}#allyTag.hidden{display:none}
