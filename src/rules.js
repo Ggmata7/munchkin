@@ -50,7 +50,7 @@ export const TEAM_NAMES = ['Saqueadores da Ceia','Paladinos do Espumante','Traid
 /* ---------- estado ---------- */
 export const STORE = 'munchkin3d_companion_v2';
 export const clone = o => JSON.parse(JSON.stringify(o));
-export function freshSlots(){ const s={}; SLOT_KEYS.forEach(k=>s[k]={b:0,on:true,big:false,n:''}); s.mount.flee=0; s.extras.list=[]; return s; }
+export function freshSlots(){ const s={}; SLOT_KEYS.forEach(k=>s[k]={b:0,on:true,big:false,n:''}); s.mount.flee=0; s.mount.walk=false; s.extras.list=[]; return s; }
 // Acessórios: vários itens, cada um com nome e bônus; o espaço vale a soma
 export const EXTRA_MAX = 30, EXTRAS_MAX = 12;
 export const syncExtras = () => { const x=S.slots.extras; x.b=Math.min(99, x.list.reduce((a,e)=>a+e.b,0)); return x.b; };
@@ -76,7 +76,7 @@ export function sanitize(p){
     if(Array.isArray(ox.list)) xs.list = ox.list.filter(e=>e&&typeof e==='object').slice(0,EXTRAS_MAX).map(e=>({ n:cleanName(e.n), b:Math.min(EXTRA_MAX,Math.max(0,parseInt(e.b)||0)) }));
     else if(xs.b>0) xs.list = [{ n:xs.n, b:xs.b }];
     xs.n=''; xs.b=Math.min(99, xs.list.reduce((a,e)=>a+e.b,0));
-    st.slots.mount.flee=Math.max(-3,Math.min(3,parseInt(ps.mount&&ps.mount.flee)||0));
+    st.slots.mount.flee=Math.max(-3,Math.min(3,parseInt(ps.mount&&ps.mount.flee)||0)); st.slots.mount.walk=!!(ps.mount&&ps.mount.walk);
     st.races = (Array.isArray(p.races)?p.races:['human']).filter(r=>Object.hasOwn(RACES,r)).slice(0,2); if(!st.races.length) st.races=['human'];
     st.classes = (Array.isArray(p.classes)?p.classes:['none']).filter(c=>Object.hasOwn(CLASSES,c)).slice(0,2); if(!st.classes.length) st.classes=['none'];
     st.epic = !!p.epic;
