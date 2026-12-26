@@ -55,11 +55,13 @@ export function heroMaterial(at, o = {}) {
 }
 export function withRim(m) {
   m.onBeforeCompile = s => {
-    s.uniforms.uRim = RIM.color; s.uniforms.uRimP = RIM.power;
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim; uniform float uRimP;')
+    s.uniforms.uRim = RIM.color; s.uniforms.uRimP = RIM.power; s.uniforms.uFlash = m.userData.flash; s.uniforms.uFlashC = m.userData.flashC;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim, uFlashC; uniform float uRimP, uFlash;')
       .replace('#include <opaque_fragment>', `float rimF = pow(1.0 - saturate(dot(normalize(normal), normalize(vViewPosition))), 3.2);
         vec3 wn = inverseTransformDirection(normal, viewMatrix); outgoingLight += uRim * rimF * uRimP * (0.35 + 0.65 * smoothstep(-0.2, 0.8, wn.y)) * (0.35 + diffuseColor.rgb);
+        outgoingLight = mix(outgoingLight, uFlashC * (0.55 + 0.45 * rimF) * 1.6, uFlash); // golpe: o corpo pisca na cor do poder
         #include <opaque_fragment>`);
   };
+  m.userData.flash = { value: 0 }; m.userData.flashC = { value: new THREE.Color('#fff') };
   m.customProgramCacheKey = () => 'rim'; return m;
 }
