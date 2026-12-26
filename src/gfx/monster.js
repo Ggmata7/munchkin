@@ -95,6 +95,7 @@ const KIND = {
       m.part('tail', m.piv.tail, b => b.add(plate([[-.03, -.06], [-.19, .08], [0, .4], [.19, .08], [.03, -.06]], .07, .022), 'mane2', [1.23, .46, -.52], [rad(24), rad(-30), 0]), B); },
   },
 };
+export const NAMES = { slime: 'Gosma', shroom: 'Cogumelo', goblin: 'Goblin', ogre: 'Ogro', yeti: 'Yeti', rex: 'Rex', demon: 'Demônio', dragon: 'Dragão' }, RANKS = ['', 'Feroz', 'Colossal'];
 const LINE = [[3, 'slime'], [6, 'shroom'], [9, 'goblin'], [12, 'ogre'], [15, 'yeti'], [18, 'rex'], [22, 'demon'], [1e9, 'dragon']];
 export const monsterFor = p => LINE.find(l => p < l[0])[1]; export const MONSTERS = LINE.map(l => l[1]); export const FORMS = MONSTERS.map(k => ['m-' + k, KIND[k].skin]);
 const hop = (t, a, b) => t < a || t > b ? 0 : S((t - a) / (b - a) * PI), ease = u => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);
@@ -102,9 +103,10 @@ export class Monster extends Beast {
   static async make(p) { return new Monster(monsterFor(p)); }
   constructor(kind) {
     const K = KIND[kind]; super({ ...base, ...K.pal }, BONES); this.kind = kind; this.t = Math.random() * 9; this.sh = forge('m-' + kind, K.skin); this.piv = { body: [0, .5, 0], head: [0, 1, 0], tail: [0, .6, -.3], armL: [.4, 1, 0], armR: [-.4, 1, 0], legL: [.2, .4, 0], legR: [-.2, .4, 0], jaw: [0, 1, 0], wingL: [0, 1, 0], wingR: [0, 1, 0], ...K.piv };
-    K.make(this, this.sh.k, this.gear); for (const n of BONES) if (!this.J[n]) this.part(n, this.piv[n], null, n === 'body' || n.startsWith('leg') ? null : n === 'jaw' && this.J.head ? this.J.head : this.J.body); this.wear(this.sh.k, this.sh.geos); const o = this.o = new THREE.Group(); o.add(...this.root.children); this.root.add(o); this.size = K.k; this.tall = K.h; this.x = K.x || .92; this.grow = 1; this.root.scale.setScalar(.01);
+    K.make(this, this.sh.k, this.gear); for (const n of BONES) if (!this.J[n]) this.part(n, this.piv[n], null, n === 'body' || n.startsWith('leg') ? null : n === 'jaw' && this.J.head ? this.J.head : this.J.body); this.wear(this.sh.k, this.sh.geos); const o = this.o = new THREE.Group(); o.add(...this.root.children); this.root.add(o); this.size = K.k; this.tall = K.h; this.x = K.x || .92; this.grow = 1; this.root.scale.setScalar(.01); this.rise = 0;
   }
-  power(p) { const L = LINE.findIndex(l => l[1] === this.kind), lo = L ? LINE[L - 1][0] : 0, hi = Math.min(LINE[L][0], lo + 12); this.grow = this.size * (.94 + .12 * Math.min(1, (p - lo) / (hi - lo))); }
+  // dentro da mesma espécie, quanto mais forte, maior; o último terço é Feroz e o topo é Colossal (só nome e tamanho, as regras não mudam)
+  power(p) { const L = LINE.findIndex(l => l[1] === this.kind), lo = L ? LINE[L - 1][0] : 0, hi = Math.min(LINE[L][0], lo + 12), u = Math.max(0, Math.min(1, (p - lo) / (hi - lo))); this.u = u; this.rank = u < .4 ? 0 : u < .8 ? 1 : 2; this.grow = this.size * (.9 + .24 * u); }
   act(k) { this.a = { k, t: 0 }; } hit() { this.act('hit'); } punch() { this.act('punch'); } die() { this.dead = true; this.act('die'); }
   update(dt) {
     const J = this.J, t = this.t += dt, a = this.a, o = this.o, soft = this.kind === 'slime', q = S(t * 2.1), z = n => J[n].rotation; if (a) a.t += dt;
@@ -113,6 +115,7 @@ export class Monster extends Beast {
     z('armL').x = q * .07 * live - h * .7 - f * .9; z('armL').z = .05 + S(t * 2.1 + .5) * .035 + h * .5 + f * .7; z('armR').x = -q * .07 * live - h * .5 - up * (KIND[this.kind].raise || 2.1) - dn * .7 - f * .9; z('armR').z = -.05 - S(t * 2.1 + .5) * .035 - h * .4 - f * .7 - up * .35; z('jaw').x = (KIND[this.kind].gape || .05) + .07 * (.5 + .5 * S(t * 1.6)) + up * .3 + h * .25 + f * .3;
     z('tail').y = S(t * 1.7) * .16 * live; const w = S(t * 2.4) * .12 * live + up * .3 - dn * .2; z('wingL').y = -w; z('wingR').y = w;
     const sq = soft ? S(t * 3.2) * .035 * live + up * .22 - dn * .3 - h * .22 - f * .72 : 0; o.scale.set(1 - sq * .5, 1 + sq, 1 - sq * .5); o.position.set(0, soft ? up * .22 : Math.sin(f * PI) * .15, soft ? dn * .3 : dn * .22 - f * .35); o.rotation.x = soft ? 0 : -f * 1.5 - h * .06; if (!soft) o.position.y += f * .22;
-    const s = this.root.scale.x, k = this.out ? 0 : this.grow; this.root.scale.setScalar(Math.max(.001, s + (k - s) * Math.min(1, dt * 9)));
+    if (this.rise < 1 && !this.out) { this.rise = Math.min(1, this.rise + dt / .8); const r = this.rise, e = 1 - (1 - r) ** 3, back = S(r * PI) * .1; o.position.y -= (1 - e) * this.tall * 1.05 - back * this.tall * .3; o.rotation.z = S(r * 26) * .05 * (1 - r); } // entrada: sobe do chão sacudindo
+    const s = this.root.scale.x, k = this.out ? 0 : this.grow; this.root.scale.setScalar(this.rise < 1 && !this.out ? k * (.75 + .25 * this.rise) : Math.max(.001, s + (k - s) * Math.min(1, dt * 9)));
   }
 }
