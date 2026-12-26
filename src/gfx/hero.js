@@ -33,6 +33,7 @@ const SLING = {
 };
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
 
+const TWIST = { dragon: [-.32, 0] }; // [montaria, cavaleiro], somados ao ângulo de montar
 export class Hero {
   constructor() {
     this.root = new THREE.Group(); this.scaler = new THREE.Group(); this.root.add(this.scaler);
@@ -53,7 +54,8 @@ export class Hero {
     changed.forEach(k => this.pop(k)); return changed;
   }
   // sobe na montaria (ou desce)
-  ride(m, walk = false) { if (this.steed) { this.steed.root.removeFromParent(); this.steed.dispose(); } this.steed = m || null; this.riding = !!m && !walk; this.walking = !!m && walk; const s = this.scaler; if (m && walk) { this.root.add(m.root); m.root.position.set(...BESIDE[0]); m.root.rotation.y = BESIDE[1]; m.root.scale.multiplyScalar(BESIDE[2]); s.position.set(0, 0, 0); s.rotation.y = 0; this.flank = null; } else if (m) { this.root.add(m.root); m.root.rotation.y = -.64; const y = (m.seat[1] + .06) * m.scale - .44 * s.scale.y; s.position.set(0, y, 0); s.rotation.y = -.34; this.center(); this.flank = this.measureFlank(); } else { s.position.set(0, 0, 0); s.rotation.y = 0; this.flank = null; } this.idle(); }
+  ride(m, walk = false) { // o dragão vira mais de lado: o pescoço alto não cobre o peito do cavaleiro (Anão e Halfling somem atrás dele)
+ if (this.steed) { this.steed.root.removeFromParent(); this.steed.dispose(); } this.steed = m || null; this.riding = !!m && !walk; this.walking = !!m && walk; const s = this.scaler; if (m && walk) { this.root.add(m.root); m.root.position.set(...BESIDE[0]); m.root.rotation.y = BESIDE[1]; m.root.scale.multiplyScalar(BESIDE[2]); s.position.set(0, 0, 0); s.rotation.y = 0; this.flank = null; } else if (m) { this.root.add(m.root); const tw = TWIST[m.kind] || [0, 0]; m.root.rotation.y = -.64 + tw[0]; const y = (m.seat[1] + .06) * m.scale - .44 * s.scale.y; s.position.set(0, y, 0); s.rotation.y = -.34 + tw[1]; this.center(); this.flank = this.measureFlank(); } else { s.position.set(0, 0, 0); s.rotation.y = 0; this.flank = null; } this.idle(); }
   // o quadril fica sobre a espinha da montaria (ela e o herói olham para lados um pouco diferentes)
   center() { const m = this.steed, s = this.scaler; this.root.updateMatrixWorld(true); const c = SIT.upperlegl.clone().add(SIT.upperlegr).multiplyScalar(.5).applyMatrix4(this.rig.matrix).applyMatrix4(s.matrixWorld), toM = m.root.matrixWorld.clone().invert(), q = c.clone().applyMatrix4(toM), t = q.clone().setX(0).applyMatrix4(m.root.matrixWorld), inv = this.root.matrixWorld.clone().invert(); s.position.add(t.applyMatrix4(inv).sub(c.applyMatrix4(inv))); }
   // montado: mede uma vez, no campo de distância da montaria, o flanco ao lado de cada quadril na pose sentada (raios de dentro para fora, ao longo do corpo dela)
