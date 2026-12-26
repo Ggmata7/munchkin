@@ -53,7 +53,17 @@ export class Hero {
     changed.forEach(k => this.pop(k)); return changed;
   }
   // sobe na montaria (ou desce)
-  ride(m) { if (this.steed) { this.steed.root.removeFromParent(); this.steed.dispose(); } this.steed = m || null; this.riding = !!m; const s = this.scaler; if (m) { this.root.add(m.root); m.root.rotation.y = -.64; const y = (m.seat[1] + .06) * m.scale - .44 * s.scale.y; s.position.set(0, y, 0); s.rotation.y = -.34; } else { s.position.set(0, 0, 0); s.rotation.y = 0; } this.idle(); }
+  ride(m, walk = false) { if (this.steed) { this.steed.root.removeFromParent(); this.steed.dispose(); } this.steed = m || null; this.riding = !!m && !walk; this.walking = !!m && walk; const s = this.scaler; if (m && walk) { this.root.add(m.root); m.root.position.set(...BESIDE[0]); m.root.rotation.y = BESIDE[1]; m.root.scale.multiplyScalar(BESIDE[2]); s.position.set(0, 0, 0); s.rotation.y = 0; this.flank = null; } else if (m) { this.root.add(m.root); m.root.rotation.y = -.64; const y = (m.seat[1] + .06) * m.scale - .44 * s.scale.y; s.position.set(0, y, 0); s.rotation.y = -.34; this.center(); this.flank = this.measureFlank(); } else { s.position.set(0, 0, 0); s.rotation.y = 0; this.flank = null; } this.idle(); }
+  // o quadril fica sobre a espinha da montaria (ela e o herói olham para lados um pouco diferentes)
+  center() { const m = this.steed, s = this.scaler; this.root.updateMatrixWorld(true); const c = SIT.upperlegl.clone().add(SIT.upperlegr).multiplyScalar(.5).applyMatrix4(this.rig.matrix).applyMatrix4(s.matrixWorld), toM = m.root.matrixWorld.clone().invert(), q = c.clone().applyMatrix4(toM), t = q.clone().setX(0).applyMatrix4(m.root.matrixWorld), inv = this.root.matrixWorld.clone().invert(); s.position.add(t.applyMatrix4(inv).sub(c.applyMatrix4(inv))); }
+  // montado: mede uma vez, no campo de distância da montaria, o flanco ao lado de cada quadril na pose sentada (raios de dentro para fora, ao longo do corpo dela)
+  measureFlank() {
+    const m = this.steed, k = m.k; this.root.updateMatrixWorld(true); const toM = m.root.matrixWorld.clone().invert().multiply(this.scaler.matrixWorld), toH = toM.clone().invert(), R = this.rig.matrix, lift = (m.t >= 5 ? .1 : m.t >= 3 ? .07 : .045) / m.scale;
+    const out = {}; for (const [n, g] of [['l', 1], ['r', -1]]) { const hip = SIT['upperleg' + n].clone().applyMatrix4(R), c = hip.clone().applyMatrix4(toM), side = Math.sign(V(g, 0, 0).transformDirection(toM).x) || g, pts = [];
+      for (const dy of FLANK) { const y = hip.clone(); y.y += dy; const q = y.applyMatrix4(toM), p = V(...k.ray([[0, q.y, c.z], [side, 0, 0]], lift)); if (side * p.x <= 0 || side * p.x > .9) p.set(0, q.y, c.z); pts.push(p.applyMatrix4(toH)); } // fora do corpo (acima do lombo): fica no quadril
+      out[n] = { hip, pts: pts.map(p => (g * p.x < g * hip.x ? p.setX(hip.x) : p)) }; }
+    return out;
+  }
   clear(k) { const s = this.slots[k]; if (!s) return; s.objs.forEach(o => o.removeFromParent()); s.item.dispose(); delete this.slots[k]; }
   equip(k, item, kc) {
     const objs = item.parts.map(p => { const o = mesh(p.geo, item.mat);
@@ -88,7 +98,7 @@ export class Hero {
   update(dt) {
     this.t += dt; this.mx.update(dt); if (this.steed) this.steed.update(dt); const B = this.bones, t = this.t; if (this.headK) B.head.scale.setScalar(this.headK);
     if (this.headD?.bare && !this.T.boots) { B.footl.scale.setScalar(1.22); B.footr.scale.setScalar(1.22); } else { B.footl.scale.setScalar(1); B.footr.scale.setScalar(1); }
-    if (this.riding && !this.busy) { for (const [n, g] of [['l', 1], ['r', -1]]) { this.spread(n, g); } }
+    if (this.riding && this.flank) this.straddle();
     // piscar e sobrancelhas
     this.blink -= dt; if (this.blink < -.14) this.blink = 1.6 + Math.random() * 3.4; if (this.eyes) this.eyes.scale.y = this.blink < 0 ? .12 : 1; const m = this.moodT; if (m) { m.d -= dt; if (m.d < 0) this.moodT = null; } const ty = m ? m.y : 0, ta = m ? m.a : 0, k = Math.min(1, dt * 10); this.mood.y += (ty - this.mood.y) * k; this.mood.a += (ta - this.mood.a) * k; if (this.brL) { this.brL.position.y = 1.74 + this.mood.y; this.brR.position.y = 1.74 + this.mood.y; this.brL.rotation.z = this.mood.a; this.brR.rotation.z = -this.mood.a; }
     if (this.slots.hand1 && this.R.hand1 === 'bard' && !this.busy) this.strum(t);
@@ -98,15 +108,20 @@ export class Hero {
   }
   // em descanso, a arma sobe e o escudo vira para a frente (pose de vitrine); nos golpes volta para a mão
   shieldPose() {}
-  spread(n, g) { const b = this.bones['upperleg' + n]; b.parent.updateWorldMatrix(true, false); const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()), rq = this.scaler.getWorldQuaternion(new THREE.Quaternion()), ax = V(0, 0, 1).applyQuaternion(rq), q = new THREE.Quaternion().setFromAxisAngle(ax, g * .75), ax2 = V(1, 0, 0).applyQuaternion(rq); q.multiply(new THREE.Quaternion().setFromAxisAngle(ax2, .75)); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); }
+  // pernas abertas por cinemática inversa: o pé desce colado ao flanco até onde a perna alcança, sem atravessar a montaria
+  straddle() {
+    const B = this.bones; B.hips.position.copy(SIT.hips); this.scaler.updateWorldMatrix(true, false); const M = this.scaler.matrixWorld;
+    for (const [n, g] of [['l', 1], ['r', -1]]) { const { hip, pts } = this.flank[n]; let f = pts[0].clone(); for (const p of pts) { const q = p.clone(); q.x += g * PAD; if (q.distanceTo(hip) < LEG * .96) f = q; }
+      this.ik(n, V(f.x, f.y, f.z + .04).applyMatrix4(M), V(f.x + g * .5, hip.y, hip.z + .6).applyMatrix4(M), 'leg'); }
+  }
   holdPose(dt) {
     const w = this.busy ? 0 : 1, H = this.riding ? HOLD.ride : HOLD; this.hp = (this.hp ?? w) + (w - (this.hp ?? w)) * Math.min(1, dt * 9 || 1);
     for (const k of ['hand1', 'hand2']) { const s = this.slots[k]; if (!s) continue; for (const o of s.objs) { const h = o.userData.hold; if (!h) continue; const two = k === 'hand1' && this.cfg.twoHanded && ['warrior', 'none', 'cleric'].includes(this.R.hand1); if (two && !this.riding) { o.quaternion.identity(); continue; } o.quaternion.identity().slerp(H[h] || HOLD.none, this.hp); } }
   }
   // alaúde: braços por cinemática inversa de dois ossos
   strum(t) { this.rig.updateMatrixWorld(true); const L = this.bones.spine; const loc = (x, y, z) => V(x, y, z).applyMatrix4(Lib.rest.spine.clone().invert()).applyMatrix4(L.matrixWorld); const b = Math.sin(t * 7.5) * .035; this.ik('r', loc(-.1 + b * .4, .74 + b, .78), loc(-.9, .55, .1)); this.ik('l', loc(.56 + Math.sin(t * 1.3) * .05, 1.08 + Math.sin(t * 1.3) * .035, .66), loc(1.0, .5, .2)); }
-  ik(s, target, pole) {
-    const U = this.bones['upperarm' + s], L = this.bones['lowerarm' + s], W = this.bones['wrist' + s] || this.bones['hand' + s], a = V(), b = V(), c = V(); U.updateWorldMatrix(true, true); a.setFromMatrixPosition(U.matrixWorld); b.setFromMatrixPosition(L.matrixWorld); c.setFromMatrixPosition(W.matrixWorld);
+  ik(s, target, pole, limb = 'arm') {
+    const U = this.bones['upper' + limb + s], L = this.bones['lower' + limb + s], W = limb === 'leg' ? this.bones['foot' + s] : this.bones['wrist' + s] || this.bones['hand' + s], a = V(), b = V(), c = V(); U.updateWorldMatrix(true, true); a.setFromMatrixPosition(U.matrixWorld); b.setFromMatrixPosition(L.matrixWorld); c.setFromMatrixPosition(W.matrixWorld);
     const l1 = a.distanceTo(b), l2 = b.distanceTo(c), d = Math.min(target.distanceTo(a), (l1 + l2) * .999), dir = target.clone().sub(a).normalize(), pl = pole.clone().sub(a); pl.addScaledVector(dir, -pl.dot(dir)).normalize();
     const cosA = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))), el = a.clone().addScaledVector(dir, l1 * cosA).addScaledVector(pl, l1 * Math.sqrt(1 - cosA * cosA)); this.aim(U, b.clone().sub(a), el.clone().sub(a)); U.updateWorldMatrix(false, true); b.setFromMatrixPosition(L.matrixWorld); c.setFromMatrixPosition(W.matrixWorld); this.aim(L, c.clone().sub(b), a.clone().addScaledVector(dir, d).sub(b)); L.updateWorldMatrix(false, true);
   }
@@ -115,11 +130,16 @@ export class Hero {
 }
 const PI2 = Math.PI * 2, eq = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
 export const HOLD = { none: eq(0, 0, 0) };
+// pose sentada (quadril e coxas, no espaço do esqueleto), alturas abaixo do quadril onde o flanco é medido e comprimento da perna
+// a pé: a montaria fica atrás do herói, do lado oposto ao Seguidor, com a cabeça para fora [posição, giro, escala]
+const BESIDE = [[-.5, 0, -.85], -.5, .8];
+const SIT = {}, FLANK = [0, -.05, -.1, -.15, -.2, -.25, -.3, -.35, -.4, -.45], PAD = .05; let LEG = .36;
 // calcula, uma vez, como girar cada encaixe para a pose de vitrine a partir do descanso
 function calibrate() {
   const pose = clip => { const r = Lib.newRig(), mx = new THREE.AnimationMixer(r.rig); mx.clipAction(Lib.clips[clip]).play(); mx.setTime(.2); r.rig.updateMatrixWorld(true);
     return (bone, up, face) => { const y = V(...up).normalize(), z = V(...face); z.addScaledVector(y, -z.dot(y)).normalize(); const x = V().crossVectors(y, z), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); return r.bone(bone).getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q); }; };
   const on = pose('Idle'), up = pose('Sit_Chair_Idle');
+  { const r = Lib.newRig(), mx = new THREE.AnimationMixer(r.rig); mx.clipAction(Lib.clips.Sit_Chair_Idle).play(); mx.setTime(.2); r.rig.updateMatrixWorld(true); const inv = r.rig.matrixWorld.clone().invert(), P = n => r.bone(n).getWorldPosition(V()); SIT.hips = r.bone('hips').position.clone(); for (const n of ['upperlegl', 'upperlegr']) SIT[n] = P(n).applyMatrix4(inv); LEG = (P('upperlegl').distanceTo(P('lowerlegl')) + P('lowerlegl').distanceTo(P('footl'))) / r.rig.matrixWorld.getMaxScaleOnAxis(); }
   HOLD.handslotr = on('handslotr', [-.44, .74, .5], [.1, 0, 1]); HOLD.staff = on('handslotr', [-.6, .84, .3], [.1, 0, 1]); HOLD.handslotl = on('handslotl', [.44, .74, .5], [-.1, 0, 1]); HOLD.shield = on('handslotl', [.06, 1, -.05], [.42, 0, .9]);
   HOLD.ride = { handslotr: up('handslotr', [-.5, .85, .22], [.1, 0, 1]), staff: up('handslotr', [-.55, .85, .2], [.1, 0, 1]), handslotl: up('handslotl', [.5, .85, .22], [-.1, 0, 1]) }; // montado, a arma fica erguida ao lado, longe do pescoço da montaria
 }

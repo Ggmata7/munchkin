@@ -3,7 +3,7 @@ import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/en
 import { Lib, grab } from './lib.js'; import { GL } from './gl.js'; import { Hero, Item, roles } from './hero.js'; import { Mount, mountKind, FORMS as STEEDS } from './mounts.js'; import { warm } from './beast.js'; import { tierOf } from './gear.js'; import { RIM } from './atlas.js';
 import { Squire, Tray, Coins, trinket } from './props.js'; import { Monster, monsterFor, FORMS } from './monster.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wait = ms => new Promise(r => setTimeout(r, ms));
-const FLOOR = -.28, FOV = 30, DIR = V(0, 1.65, 12).normalize();
+const FLOOR = -.28, FOV = 30, DIR = V(0, 1.65, 12).normalize(), AIR = 1.15; // AIR: folga em volta do herói na tela principal
 const FOCUS = { head: [1.5, 1.75, .1], armor: [1.05, 1.7, .15], boots: [.46, 1.35, .3], hand1: [1.12, 2.4, .5, -.3], hand2: [1.1, 2.4, -.5, .28], extras: [1.3, 1.5, .1], mount: [1.0, 2.6, -.1], hireling: [.6, 1.7, 0, .7] };
 const tex = async n => { const b = globalThis.__BIN?.[n], url = b ? 'data:image/webp;base64,' + b : URL.createObjectURL(await grab('assets/' + n)), t = await new THREE.TextureLoader().loadAsync(url); URL.revokeObjectURL(url); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
 
@@ -45,22 +45,22 @@ export const Stage = {
   place(y, tall, wide, x = 0) { // põe 'tall' x 'wide' unidades na faixa livre da tela, com os pés perto do escudo de Poder
     const { top, bottom, h, w } = this.area, ppu = this.ppu = Math.max(h / 9.3, Math.min((bottom - top) / tall, w / wide)), d = h / ppu / (2 * Math.tan(FOV * Math.PI / 360)), slack = bottom - top - tall * ppu, cy = (top + bottom) / 2 + slack * (slack > 0 ? .3 : .5); return { d, x, y: y + (cy - h / 2) / ppu };
   },
-  focusOf() { const c = this.hero.cfg, R = this.hero.R; return this.slot === 'hand1' && R?.hand1 === 'bard' ? [.85, 1.9, .1] : this.slot === 'hand2' && R?.hand1 === 'bard' && !(R.duo && R.hand2 !== 'bard') ? [.6, 1.7, .5, -.4] : this.slot === 'hand1' && c?.twoHanded && ['warrior', 'none', 'cleric'].includes(R.hand1) ? [1.05, 2.5, -.1, .2] : FOCUS[this.slot]; },
+  focusOf() { const c = this.hero.cfg, R = this.hero.R; return this.slot === 'mount' && this.hero.walking ? [.95, 2.5, 1, -.8] : this.slot === 'hand1' && R?.hand1 === 'bard' ? [.85, 1.9, .1] : this.slot === 'hand2' && R?.hand1 === 'bard' && !(R.duo && R.hand2 !== 'bard') ? [.6, 1.7, .5, -.4] : this.slot === 'hand1' && c?.twoHanded && ['warrior', 'none', 'cleric'].includes(R.hand1) ? [1.05, 2.5, -.1, .2] : FOCUS[this.slot]; },
   goal() {
     if (this.mode === 'combat') { const m = this.mon, k = m ? m.tall * m.grow : 0, T = this.tallC = damp(this.tallC || 3.1, Math.max(3.1, k + .25), 5, .016); return this.place(T / 2 - .25, T, 4.35, .04); } if (this.slot) { const f = this.focusOf(), k = this.hero.riding && this.slot !== 'mount' ? 1.05 * this.hs : 0; return this.place(f[0] * this.hs + k * .8 - .12, f[1], f[1] > 1.9 ? 3.05 : 2.6, f[3] || 0); }
-    const tall = this.tall || 3.1, { w, side = 0 } = this.area, [a, b] = this.span || [-1.1, 1.1], mid = Math.max(-.16, Math.min(.16, (a + b) / 2)); return this.place(tall / 2 - .04, tall, Math.max(3, Math.min(4.15, w / (w / 2 - side) * Math.max(mid - a, b - mid))), mid);
+    const tall = (this.tall || 3.1) * AIR, { w, side = 0 } = this.area, [a, b] = this.span || [-1.1, 1.1], mid = Math.max(-.16, Math.min(.16, (a + b) / 2)); return this.place(tall / 2 - .04, tall, AIR * Math.max(3, Math.min(4.15, w / (w / 2 - side) * Math.max(mid - a, b - mid))), mid);
   },
   /* ---------- herói ---------- */
   apply(cfg) {
     const h = this.hero, mt = cfg.slots.mount, hi = cfg.slots.hireling, ch = h.set(cfg);
-    const R = roles(cfg.classes), mk = mt.b > 0 && mt.on ? [R.mount, R.mix('mount'), tierOf(mt.b), cfg.races[0]].join() : ''; if (mk !== (this.mk || '')) { this.mk = mk; h.ride(mk ? new Mount(R.mount, tierOf(mt.b), cfg.races[0], R.mix('mount')) : null); }
+    const R = roles(cfg.classes), mk = mt.b > 0 && mt.on ? [R.mount, R.mix('mount'), tierOf(mt.b), cfg.races[0], !!mt.walk].join() : ''; if (mk !== (this.mk || '')) { this.mk = mk; h.ride(mk ? new Mount(R.mount, tierOf(mt.b), cfg.races[0], R.mix('mount')) : null, !!mt.walk); }
     const hk = hi.b > 0 && hi.on ? [tierOf(hi.b), R.key, cfg.races[0], cfg.gender].join() : ''; if (hk !== (this.hk || '')) { this.hk = hk; if (this.squire) { this.squire.root.removeFromParent(); this.squire.dispose(); this.squire = null; } if (hk) { this.squire = new Squire(hi.b, cfg); this.world.add(this.squire.root); } }
-    this.hs = h.riding ? .75 : 1; h.root.scale.setScalar(this.hs); this.measure(); this.again = .5; if (!h.busy) h.idle(); return ch;
+    this.hs = h.riding ? .75 : h.walking ? .86 : 1; h.root.scale.setScalar(this.hs); this.measure(); this.again = .5; if (!h.busy) h.idle(); return ch;
   },
   measure() { const h = this.hero; h.update(0); h.root.updateMatrixWorld(true); const b = new THREE.Box3(); h.bones.head.traverse(o => { if (o.isMesh) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); this.topY = b.max.y; this.tall = Math.max(2.9, Math.min(3.9, this.topY + .2));
     // largura real com o que está nas mãos e na cabeça: a câmera recua até tudo caber entre as caixas
     let lo = -.95, hi = .95; const inv = h.root.matrixWorld.clone().invert(), m = new THREE.Matrix4(), v = V(); for (const k of ['hand1', 'hand2', 'head']) for (const g of h.slots[k]?.objs || []) g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, n = Math.max(1, p.count / 160 | 0); m.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < p.count; i += n) { const x = v.fromBufferAttribute(p, i).applyMatrix4(m).x * (k === 'head' ? .92 : 1); if (x < lo) lo = x; if (x > hi) hi = x; } });
-    this.span = h.riding ? [-1.45, 1.3] : [lo * this.hs, hi * this.hs]; },
+    this.span = h.riding ? [-1.45, 1.3] : h.walking ? [-1.75, Math.max(hi, 1)] : [lo * this.hs, hi * this.hs]; },
   update(cfg) { // troca de raça, classe ou sexo acontece no meio de um giro
     if (!this.ok) { this.pend = cfg; return; } const id = [cfg.races, cfg.classes, cfg.gender].join('|'), was = this.id; this.id = id; if (was && was !== id && !this.paused) { this.next = cfg; this.turn = { t: 0 }; } else if (this.turn && this.next) this.next = cfg; else this.apply(cfg);
   },
