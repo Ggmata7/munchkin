@@ -54,7 +54,10 @@ function showTip(anchor, html, actions) {
 }
 document.addEventListener('pointerdown', e => { if (tip && !e.target.closest('.tip')) hideTip(); }, true);
 const bump = e => { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); };
-const setTxt = (e, v) => { v = String(v); if (e.textContent !== v) { const had = e.textContent !== ''; e.textContent = v; if (had) bump(e); } };
+// números rolam até o valor novo (nível, poder, combate), como num placar; texto comum só troca
+const setTxt = (e, v) => { v = String(v); const goal = e.dataset.goal ?? e.textContent; if (goal === v) return; const had = e.textContent !== '', a = parseInt(e.textContent, 10), b = parseInt(v, 10); e.dataset.goal = v; cancelAnimationFrame(e._roll);
+  if (!had || !/^-?\d+$/.test(v) || !/^-?\d+$/.test(e.textContent) || Math.abs(b - a) < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) { e.textContent = v; if (had) bump(e); return; }
+  const t0 = performance.now(), T = Math.min(520, 240 + Math.abs(b - a) * 12), f = now => { const u = Math.min(1, (now - t0) / T), k = 1 - (1 - u) ** 3; e.textContent = String(Math.round(a + (b - a) * k)); if (u < 1) e._roll = requestAnimationFrame(f); else { e.textContent = v; bump(e); } }; e._roll = requestAnimationFrame(f); };
 // segurar o botão repete
 function hold(btn, fn) { let t, n; const stop = () => { clearTimeout(t); t = 0; }; btn.addEventListener('pointerdown', e => { if (btn.disabled) return; e.preventDefault(); n = 0; fn(); const again = () => { if (btn.disabled || ++n > 60) return stop(); fn(); t = setTimeout(again, n > 6 ? 70 : 130); }; t = setTimeout(again, 420); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(v => btn.addEventListener(v, stop)); btn.addEventListener('click', e => { if (e.detail === 0) fn(); }); }
 

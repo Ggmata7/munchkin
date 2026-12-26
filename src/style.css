@@ -369,3 +369,31 @@ html.fit #app::before{background:linear-gradient(#000,#0e0819 12px,#160d28f0 30p
 #win .stats .st b{color:#5a2a0a;text-shadow:none}#win .stats .st small,#win .stats .st span{color:#7a5230}#win .stats .st i{color:#a8641c}
 #allyTag{position:absolute;left:0;top:0;z-index:1;pointer-events:none;display:flex;align-items:center;gap:7px;white-space:nowrap;height:26px;padding:0 4px 0 11px;border-radius:9px;background:linear-gradient(#2c4a8a,#182a5a);box-shadow:inset 0 1px 0 #ffffff30,0 0 0 2px #4f8ae0,0 0 0 3.5px #0a1430,0 5px 10px #0008;will-change:transform}
 #allyTag b{font:400 15px/1 Lilita;color:#e8f0ff;text-shadow:0 2px 0 #0a1430}#allyTag u{text-decoration:none;font:900 11.5px/1 Nunito;color:#bfe0ff;background:#0a1430b0;border-radius:6px;padding:4px 6px}#allyTag.hidden{display:none}
+/* ================= acabamento de jogo: madeira escura com veios, moldura de bronze, rebites, botões que afundam ================= */
+:root{--grain:repeating-linear-gradient(91deg,#ffffff07 0 1px,#0000 1px 6px,#00000012 6px 7px,#0000 7px 13px),repeating-linear-gradient(89.3deg,#0000 0 31px,#ffffff06 31px 33px,#0000 33px 57px);
+  --bronze:inset 0 0 0 1.5px #b9813f,inset 0 0 0 3px #2a1409,inset 0 3px 0 2.5px #f3c87a40;
+  --rivets:radial-gradient(circle at 13px 13px,#ffe1a0 0 1.6px,#b07a36 2.4px,#3a1c0a 3.2px,#0000 3.8px),radial-gradient(circle at calc(100% - 13px) 13px,#ffe1a0 0 1.6px,#b07a36 2.4px,#3a1c0a 3.2px,#0000 3.8px)}
+.panel,.sheet{background:var(--rivets),var(--grain),linear-gradient(#3f2b52,#2a1c3a 70px,#1e1430);box-shadow:inset 0 2px 0 #f3c87a55,inset 0 0 0 2px #a8743a,inset 0 0 0 4px #1e0e08,0 -8px 24px #0008}
+#win .panel{background:var(--rivets),repeating-linear-gradient(92deg,#7a4a1c08 0 2px,#0000 2px 9px),linear-gradient(#f6e6bf,#e9cf96 60%,#d9b676)}
+.chipbtn,.sqbtn,.x{background:var(--grain),linear-gradient(#46325e,#291b3e);box-shadow:var(--bronze),0 3px 0 #0e0719,0 5px 10px #0006}
+.idc,.act{background:var(--grain),linear-gradient(#3f2d5c,#251a3e);box-shadow:inset 0 0 0 1.5px #a8743a,inset 0 0 0 3px #1e0e0899,inset 0 2px 0 3px #f3c87a2e,0 3px 0 #0e0719}
+#btnCurse.on{background:var(--grain),linear-gradient(#8b45d8,#4e2090);box-shadow:inset 0 0 0 1.5px #e0b0ff,inset 0 0 0 3px #2a0a4a,0 3px 0 #1d0a3a}
+.rnd:not(.go):not(.lock),.mb button:not(.r),.cnt button{background:var(--grain),linear-gradient(#5a4680,#3a2b5c);box-shadow:inset 0 0 0 1.5px #a8743a,inset 0 2px 0 1.5px #f3c87a40,0 3px 0 #130a22}
+.cnt{background:var(--grain),#1a1130;box-shadow:inset 0 0 0 1.5px #7a5430,inset 0 2px 6px #0008}
+.chip{background:var(--grain),linear-gradient(#3e2e60,#2c2048);box-shadow:inset 0 0 0 1.5px #8f6434,inset 0 1px 0 1.5px #f3c87a30}
+.slot:not(.empty){box-shadow:inset 0 0 0 2.5px var(--tc),inset 0 3px 0 2px #ffffff3d,0 0 0 2px #1e0e08,0 0 0 3.5px #b07a3a,0 4px 0 3.5px #0e0719}
+.slot.empty{background:var(--grain),#1b1230c4;box-shadow:inset 0 0 0 2px #6d4e32,inset 0 2px 8px #000a,0 0 0 2px #12092399}
+.slot.sel{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px #120923,0 0 0 4px #ffd97a,0 0 22px #ffd97a}
+/* botões afundam ao toque: a sombra de baixo some e a borda escurece */
+.cta,.chipbtn,.sqbtn,.x,.rnd,.idc,.act,.mb button,.cnt button,.slot,.chip{transition:transform .08s,filter .08s,box-shadow .08s}
+.cta:active:not(:disabled){transform:translateY(4px);filter:brightness(.94);box-shadow:inset 0 2px 8px #0006,inset 0 0 0 1.5px #0003}
+.chipbtn:active,.sqbtn:active:not(:disabled),.x:active,.rnd:active:not(:disabled),.idc:active,.act:active,.mb button:active,.cnt button:active{transform:translateY(3px);filter:brightness(.9);box-shadow:inset 0 0 0 1.5px #8f6434,inset 0 3px 8px #000a}
+.slot:active{transform:translateY(2px) scale(.97)}
+/* telas entram com movimento: combate sobe, placar cai do topo, cartas do dado sobem */
+#fight:not(.hidden) .fp{animation:up .34s cubic-bezier(.2,1.15,.4,1)}
+#fight:not(.hidden) .fh{animation:dn .34s cubic-bezier(.2,1.15,.4,1)}
+#fight:not(.hidden) .tug,#fight:not(.hidden) #tugLabel{animation:wt .45s .1s both cubic-bezier(.2,1.5,.4,1)}
+#dice:not(.hidden) .dp,#coin:not(.hidden) .dp{animation:up .34s cubic-bezier(.2,1.15,.4,1)}
+#app:not(.battle) #dock{animation:up .38s cubic-bezier(.2,1.1,.4,1)}
+@keyframes dn{from{transform:translateY(-70%);opacity:0}}
+@media (prefers-reduced-motion:reduce){#fight .fp,#fight .fh,#fight .tug,#tugLabel,#dock,.dp{animation:none!important}}
