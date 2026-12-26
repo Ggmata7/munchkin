@@ -71,8 +71,8 @@ function sync() {
 }
 document.addEventListener('click', e => { const c = e.target.closest('[data-close]'); if (c) { Sfx.play('tap'); close(c.dataset.close); return; } if (e.target.classList.contains('ovl')) close(e.target.id); });
 // diz ao palco qual faixa da tela está livre para o herói
-function area() {
-  const a = app.getBoundingClientRect(), y = e => $(e).getBoundingClientRect(); let top = y('#track').bottom - a.top + 50, bottom = y('#crest').top - a.top + 9, side = a.width < 400 ? 74 : 82;
+function area() { // mede onde cada painel vai PARAR, sem o deslocamento da animação de entrada
+  const a = app.getBoundingClientRect(), y = e => { const el = $(e), r = el.getBoundingClientRect(); let t = 0; for (let n = el; n && n !== app; n = n.parentElement) { const m = getComputedStyle(n).transform; if (m && m !== 'none') t += new DOMMatrix(m).m42; } return { top: r.top - t, bottom: r.bottom - t }; }; let top = y('#track').bottom - a.top + 50, bottom = y('#crest').top - a.top + 9, side = a.width < 400 ? 74 : 82;
   if (isOpen('fight') || isOpen('dice')) { const f = $('#fight'), v = f.classList.contains('hidden'); if (!v) { top = y('#tugLabel').bottom - a.top + 14; bottom = y('.fp').top - a.top - 10; } } else if (isOpen('win')) { side = 10; top = y('.wt').bottom - a.top + 18; bottom = y('#win .dp').top - a.top - 14; } else if (selected) bottom = y('#dock').top - a.top + 6;
   Stage.setArea({ top, bottom, side, w: a.width, h: a.height });
 }

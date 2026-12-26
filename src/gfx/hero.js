@@ -70,7 +70,7 @@ export class Hero {
   equip(k, item, kc) {
     const objs = item.parts.map(p => { const o = mesh(p.geo, item.mat);
       if (p.bone === 'handslotr' || p.bone === 'handslotl' || p.bone === 'shield') { if (p.bone === 'shield') o.position.set(...shieldAt(item.t)); const g = new THREE.Group(); g.userData.hold = k === 'hand1' && kc === 'wizard' ? 'staff' : p.bone; g.add(o); this.bones[p.bone === 'shield' ? 'handslotl' : p.bone].add(g); return g; }
-      if (p.bone === 'chestLute') { const g = new THREE.Group(); g.position.set(-.04, .8, .56); g.rotation.set(-.12, .1, -1.0); g.scale.setScalar(.92); o.position.y = -.12; g.add(o); const w = new THREE.Group(); w.add(g); this.mount('spine', w); return w; }
+      if (p.bone === 'chestLute') { const g = new THREE.Group(); g.position.set(-.04, .8, .52); g.rotation.set(-.12, .1, -1.0); g.scale.setScalar(.92); o.position.y = -.12; g.add(o); const w = new THREE.Group(); w.add(g); this.mount('spine', w); return w; }
       if (p.bone === 'hipBell') { const g = new THREE.Group(); g.position.set(-.45, .5, .1); g.rotation.set(0, -1.25, .1); g.add(o); const w = new THREE.Group(); w.add(g); this.mount('hips', w); return w; }
       const sl = SLING[p.bone]; if (sl) { const w = new THREE.Group(), g = new THREE.Group(); for (const f of p.bone.startsWith('sling2') && sl[3] !== 'hips' ? [0, Math.PI] : [0]) { const q = f ? mesh(p.geo, item.mat) : o, d = new THREE.Group(); d.rotation.y = f; d.add(q); g.add(d); } g.position.set(...sl[0]); g.rotation.set(...sl[1]); g.scale.setScalar(sl[2]); w.add(g); return this.mount(sl[3], w); }
       return this.mount(p.bone, o); });
@@ -121,7 +121,7 @@ export class Hero {
     for (const k of ['hand1', 'hand2']) { const s = this.slots[k]; if (!s) continue; for (const o of s.objs) { const h = o.userData.hold; if (!h) continue; const two = k === 'hand1' && this.cfg.twoHanded && ['warrior', 'none', 'cleric'].includes(this.R.hand1); if (two && !this.riding) { o.quaternion.identity(); continue; } o.quaternion.identity().slerp(H[h] || HOLD.none, this.hp); } }
   }
   // alaúde: braços por cinemática inversa de dois ossos
-  strum(t) { this.rig.updateMatrixWorld(true); const L = this.bones.spine; const loc = (x, y, z) => V(x, y, z).applyMatrix4(Lib.rest.spine.clone().invert()).applyMatrix4(L.matrixWorld); const b = Math.sin(t * 7.5) * .035; this.ik('r', loc(-.1 + b * .4, .74 + b, .78), loc(-.9, .55, .1)); this.ik('l', loc(.56 + Math.sin(t * 1.3) * .05, 1.08 + Math.sin(t * 1.3) * .035, .66), loc(1.0, .5, .2)); }
+  strum(t) { this.rig.updateMatrixWorld(true); const L = this.bones.spine; const loc = (x, y, z) => V(x, y, z).applyMatrix4(Lib.rest.spine.clone().invert()).applyMatrix4(L.matrixWorld); const b = Math.sin(t * 7.5) * .035; this.ik('r', loc(-.22 + b * .4, .86 + b, .78), loc(-.9, .55, .1)); this.ik('l', loc(.56 + Math.sin(t * 1.3) * .05, 1.08 + Math.sin(t * 1.3) * .035, .66), loc(1.0, .5, .2)); }
   ik(s, target, pole, limb = 'arm') {
     const U = this.bones['upper' + limb + s], L = this.bones['lower' + limb + s], W = limb === 'leg' ? this.bones['foot' + s] : this.bones['wrist' + s] || this.bones['hand' + s], a = V(), b = V(), c = V(); U.updateWorldMatrix(true, true); a.setFromMatrixPosition(U.matrixWorld); b.setFromMatrixPosition(L.matrixWorld); c.setFromMatrixPosition(W.matrixWorld);
     const l1 = a.distanceTo(b), l2 = b.distanceTo(c), d = Math.min(target.distanceTo(a), (l1 + l2) * .999), dir = target.clone().sub(a).normalize(), pl = pole.clone().sub(a); pl.addScaledVector(dir, -pl.dot(dir)).normalize();
