@@ -25,6 +25,20 @@ export class Squire extends Hero {
 /* ---------- acessório (extras): amuleto ---------- */
 export const trinket = t => solid(G({ gemA: { c: ['#ffffff', '#49d3ff', '#1673d8'], r: .1, e: '#0d3a66' } }), b => { b.add(tube(Array.from({ length: 13 }, (_, i) => { const a = -2.55 + i / 12 * 5.1; return [S(a) * .36, C(a) * .4 + .42, 0]; }), .03, 48, 8), 'gold'); b.at([0, -.1, 0], null, .5 + t * .02, () => { b.add(cyl(.34, .34, .1, 32, .03), 'gold', null, [PI / 2, 0, 0]); b.add(tor(.3, .03, 32, 8), 'goldD', [0, 0, .06], [PI / 2, 0, 0]); b.add(gem(.21, .8, 8), 'gemA', [0, 0, .06], [PI / 2, 0, 0]); for (let i = 0; i < 4 + t; i++) { const a = i / (4 + t) * TAU; b.add(sph(.045, 10, 8), 'gold', [S(a) * .38, C(a) * .38, 0]); } }); });
 
+/* ---------- vitória: trono atrás do herói e coroa que desce do céu ---------- */
+const ROYAL = () => G({ gold: { c: ['#ffe9a8', '#d9a23c', '#7a4810'], m: .8, r: .38 }, goldD: { c: ['#e0b860', '#a8701e', '#5a3208'], m: .8, r: .42 }, cloth1: { c: ['#e0384e', '#a8142e', '#5e0a1e'], r: .82 }, cloth2: { c: ['#ffe3a0', '#f3c25a', '#b8781c'], r: .7 }, gemA: { c: ['#ffffff', '#ff5a6e', '#b0102e'], r: .1, e: '#5a0a18' }, gemB: { c: ['#ffffff', '#59c8ff', '#1a62d0'], r: .1, e: '#0c2a5a' } });
+export const throne = () => solid(ROYAL(), b => {
+  b.add(box(2.5, .18, 1.5, .05), 'stone', [0, .09, 0]); b.add(box(2.2, .16, 1.3, .05), 'stone', [0, .26, -.04]); b.add(box(1.5, .04, 1.36, .02), 'cloth1', [0, .36, .02]); // degraus e tapete
+  b.add(box(1.5, .5, 1.0, .06), 'woodD', [0, .6, -.1]); b.add(box(1.32, .18, .9, .08), 'cloth1', [0, .92, -.06]); b.add(box(1.56, .07, 1.06, .03), 'gold', [0, .86, -.1]); // assento
+  b.at([0, 0, -.62], () => { b.add(box(1.6, 2.6, .24, .06), 'woodD', [0, 1.95, 0]); b.add(cyl(.8, .8, .24, 36), 'woodD', [0, 3.25, 0], [PI / 2, 0, 0]); // encosto com arco
+    b.add(box(1.1, 2.1, .06, .03), 'cloth1', [0, 1.95, .13]); b.add(cyl(.55, .55, .075, 32), 'cloth1', [0, 3.0, .1375], [PI / 2, 0, 0]); b.add(tor(.82, .045, 40, 8), 'gold', [0, 3.25, 0], [PI / 2, 0, 0]);
+    for (const x of [-.74, .74]) { b.add(box(.1, 2.6, .3, .03), 'gold', [x, 1.95, 0]); } b.add(box(1.6, .1, .3, .03), 'gold', [0, .7, 0]);
+    crown(b, { R: .26, y: 3.98, h: .26, n: 8, band: .1 }); b.add(gem(.13, .9, 8), 'gemA', [0, 3.25, .16], [PI / 2, 0, 0]); b.add(tor(.15, .03, 20, 8), 'gold', [0, 3.25, .15], [PI / 2, 0, 0]); });
+  b.both((b, s) => { b.add(cyl(.1, .12, 3.1, 14), 'gold', [.92, 1.55, -.62]); b.add(sph(.17, 16, 12), 'gold', [.92, 3.18, -.62]); b.add(gem(.08, 1.2, 6), 'gemB', [.92, 3.38, -.62]); // colunas
+    b.add(box(.2, .42, .92, .06), 'woodD', [.8, 1.12, -.12]); b.add(box(.24, .06, 1.0, .03), 'gold', [.8, 1.35, -.1]); b.add(sph(.13, 14, 10), 'gold', [.8, 1.4, .38]); });
+});
+export const winCrown = () => solid(ROYAL(), b => { crown(b, { R: .3, y: 0, h: .3, n: 10, band: .11, w: .04 }); b.add(sph(.05, 10, 8), 'gold', [0, .26, 0]); });
+
 /* ---------- dado, moeda e bandeja ---------- */
 const PIPS = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, 1], [1, 1], [-1, -1], [1, -1]], 5: [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]], 6: [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]] };
 const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
