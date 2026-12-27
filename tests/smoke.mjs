@@ -25,9 +25,11 @@ async function openPage({ stored, w = 390, h = 844, live = false, ctx } = {}) {
   const page = await (ctx || browser).newPage({ viewport: { width: w, height: h } }), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
   await page.addInitScript(([k, s]) => { try { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.clear(); if (s !== null) localStorage.setItem(k, s); } } catch {} }, [STORE, stored ?? null]);
+  // o palco já nasce parado: sem GPU, os quadros da abertura de uma página travam o desenho de todas as outras
+  if (!live) await page.addInitScript(() => { let M; Object.defineProperty(globalThis, 'Munchkin', { configurable: true, get: () => M, set(v) { M = v; v.Stage.manual = true; } }); });
   await page.goto(BASE + 'index.html'); await page.waitForFunction(() => window.Munchkin, null, { timeout: 30000 }); await page.evaluate(() => Munchkin.ready);
   // sem GPU cada quadro é lento: o teste avança o tempo sozinho e só desenha quando precisa
-  if (!live) await page.evaluate(() => { const St = Munchkin.Stage; St.manual = true; St.thumbs.length = 0; setInterval(() => { St.tick(.05); St.thumbs.length = 0; }, 16); });
+  if (!live) await page.evaluate(() => { const St = Munchkin.Stage; St.manual = true; St.tick(.05); St.thumbs.length = 0; setInterval(() => { St.tick(.05); St.thumbs.length = 0; }, 16); });
   return { page, errors };
 }
 // números rolam até o valor novo: espera o placar parar antes de ler
@@ -186,7 +188,9 @@ async function weight() {
 async function live() { // com o desenho de verdade ligado
   const { page, errors } = await openPage({ live: true, w: 320, h: 568 }); await page.waitForFunction(() => !Munchkin.Stage.thumbs.length, null, { timeout: 20000 }); const px = await page.evaluate(() => { const St = Munchkin.Stage; St.frame(.016); const g = St.r.getContext(), b = new Uint8Array(4), seen = new Set(); for (let i = 1; i < 9; i++) for (let j = 1; j < 9; j++) { g.readPixels(St.r.domElement.width * i / 9, St.r.domElement.height * j / 9, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); seen.add(b.join()); } return seen.size; }); ok(px > 25, 'o palco desenha a cena', px); for (const p of [2, 7, 13, 21, 30]) await page.evaluate(async p => { const St = Munchkin.Stage; if (St.mode !== 'combat') await St.combat(p); await St.setPower(p); }, p); await page.waitForFunction(() => Munchkin.Stage.mon?.kind === 'dragon', null, { timeout: 15000 }); ok(!errors.length, 'monstros carregam e o quadro não quebra', errors); await page.close();
 }
-try { const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(','), T = { rules, badStates, play, table, powers, weight, layout, offline, badNet, deadGL, live, duos, models, c1: () => combos(['none', 'warrior']), c2: () => combos(['wizard', 'cleric']), c3: () => combos(['thief', 'bard']) }, l = Object.entries(T).filter(([k]) => !only || only.includes(k)).map(([k, f]) => () => f().catch(e => ok(false, k + ': ' + e.message.split('\n').slice(0, 3).join(' ')))); await Promise.all(Array.from({ length: 3 }, async () => { while (l.length) await l.shift()(); })); }
+try { const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(','), T = { rules, badStates, play, table, powers, weight, layout, offline, badNet, deadGL, live, duos, models, c1: () => combos(['none', 'warrior']), c2: () => combos(['wizard', 'cleric']), c3: () => combos(['thief', 'bard']) }, pick = solo => Object.entries(T).filter(([k]) => (!only || only.includes(k)) && (k === 'weight') === solo).map(([k, f]) => () => f().catch(e => ok(false, k + ': ' + e.message.split('\n').slice(0, 3).join(' ')))); const l = pick(false); await Promise.all(Array.from({ length: 3 }, async () => { while (l.length) await l.shift()(); }));
+  // o peso é medido em 3x e ocupa a máquina inteira: roda sozinho, com as outras páginas fechadas
+  for (const c of browser.contexts()) await c.close(); for (const f of pick(true)) await f(); }
 finally { await browser.close(); server.close(); }
 if (failures) { console.error(`\n${failures} falha(s)`); process.exit(1); }
 console.log('\nTudo certo.');
