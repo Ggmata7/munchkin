@@ -1,5 +1,5 @@
 // Interface do app: telas, toques e textos. As contas ficam em rules.js e o 3D em gfx/stage.js.
-import { ICONS } from './icons.gen.js'; import { Sfx } from './sfx.js'; import { Stage } from './gfx/stage.js'; import { GL } from './gfx/gl.js'; import { tierOf } from './gfx/gear.js'; import { roles } from './gfx/classes.js'; import { mountKind } from './gfx/mounts.js'; import * as R from './rules.js';
+import { ICONS } from './icons.gen.js'; import { Sfx } from './sfx.js'; import { Stage } from './gfx/stage.js'; import { LIMITS } from './gfx/pace.js'; import { GL } from './gfx/gl.js'; import { tierOf } from './gfx/gear.js'; import { roles } from './gfx/classes.js'; import { mountKind } from './gfx/mounts.js'; import * as R from './rules.js';
 import { S, RACES, CLASSES, EPIC_RACES, EPIC_CLASSES, SLOT_KEYS, BIG_KEYS, save, saveNow, clone, hasRace, hasClass, maxLevel, killLockAt, isEpic, handLocked, equipTotal, packedCount, bigCount, bigLimit, power, heroCombat, winsNow, steedOn, hirelingOn, steedMod, fleeBase, sgn } from './rules.js';
 
 const $ = s => document.querySelector(s), app = $('#app');
@@ -74,13 +74,16 @@ document.addEventListener('click', e => { const c = e.target.closest('[data-clos
 function area() { // mede onde cada painel vai PARAR, sem o deslocamento da animação de entrada
   const a = app.getBoundingClientRect(), y = e => { const el = $(e), r = el.getBoundingClientRect(); let t = 0; for (let n = el; n && n !== app; n = n.parentElement) { const m = getComputedStyle(n).transform; if (m && m !== 'none') t += new DOMMatrix(m).m42; } return { top: r.top - t, bottom: r.bottom - t }; }; let top = y('#track').bottom - a.top + 50, bottom = y('#crest').top - a.top + 9, side = a.width < 400 ? 74 : 82;
   if (isOpen('fight') || isOpen('dice')) { const f = $('#fight'), v = f.classList.contains('hidden'); if (!v) { top = y('#tugLabel').bottom - a.top + 14; bottom = y('.fp').top - a.top - 10; } } else if (isOpen('win')) { side = 10; top = y('.wt').bottom - a.top + 18; bottom = y('#win .dp').top - a.top - 14; } else if (selected) bottom = y('#dock').top - a.top + 6;
-  Stage.setArea({ top, bottom, side, w: a.width, h: a.height });
+  Stage.setArea({ top, bottom, side, w: a.width, h: a.height, floor: a.height }); clearTimeout(floorT);
+  // painel parado e opaco: o palco deixa de desenhar o que está atrás dele
+  floorT = setTimeout(() => { const f = ['dice', 'coin', 'win'].some(isOpen) ? null : isOpen('fight') ? '.fp' : selected ? '#insp' : '#dock'; if (f) Stage.setArea({ floor: Math.ceil(y(f).top - a.top + (f === '#dock' ? 46 : 26)) }); }, 520);
 }
+let floorT = 0; document.addEventListener('pointerdown', () => Stage.pace?.wake(), { passive: true, capture: true });
 
 /* ---------------- slots ---------------- */
 let selected = null; const slotEls = {};
 function buildSlots() {
-  Object.entries(LAYOUT).forEach(([col, keys]) => keys.forEach(k => { const b = el('button', 'slot', '<canvas width="156" height="156"></canvas><i></i><span class="t"></span><span class="f"></span><span class="v"></span>'); b.dataset.k = k; b.onclick = () => { buzz(8); Sfx.play('tap'); select(selected === k ? null : k); }; $('#' + col).append(b); slotEls[k] = b; }));
+  Object.entries(LAYOUT).forEach(([col, keys]) => keys.forEach(k => { const b = el('button', 'slot', '<canvas width="180" height="180"></canvas><i></i><span class="t"></span><span class="f"></span><span class="v"></span>'); b.dataset.k = k; b.onclick = () => { buzz(8); Sfx.play('tap'); select(selected === k ? null : k); }; $('#' + col).append(b); slotEls[k] = b; }));
 }
 function select(k) { if (k !== selected) { xSel = 0; if (document.activeElement === $('#inNameIn')) $('#inNameIn').blur(); } selected = k; hideTip(); app.classList.toggle('item', !!k); $('#insp').setAttribute('aria-hidden', !k); if (k) { $('#insp').style.minHeight = $('#dock').offsetHeight + 'px'; renderInsp(); } Stage.focus(k && !(k === 'mount' && !steedOn()) && !(k === 'hireling' && !hirelingOn()) ? k : null); renderSlots(); area(); }
 function renderSlots() {
@@ -193,7 +196,7 @@ let kind = 'race';
 function openPick(k) { kind = k; buzz(8); Sfx.play('tap'); select(null); $('#pickGrid').innerHTML = ''; renderPick(); open('pick'); $('#pick .sheet').scrollTop = 0; }
 function renderPick() {
   const race = kind === 'race', data = race ? RACES : CLASSES, sel = race ? S.races : S.classes, multi = race ? S.halfBreed : S.superMunchkin, g = $('#pickGrid'); $('#pickTitle').textContent = race ? 'Raça' : 'Classe'; $('#pickTogT').textContent = race ? 'Meio-Sangue' : 'Super Munchkin'; $('#pickTogS').textContent = race ? 'Escolha 1 ou 2 raças' : 'Escolha 1 ou 2 classes'; $('#pickTog').classList.toggle('on', multi);
-  if (!g.childElementCount) Object.entries(data).forEach(([id, d]) => { const b = el('button', 'pc', `<canvas width="240" height="280"></canvas><em>${d.exp}</em><b>${cname(d)}</b>`); b.dataset.id = id; b.onclick = () => pick(id); g.append(b); if (Stage.ok) race ? Stage.portrait(b.firstChild, { races: [id], classes: ['none'], gender: S.gender }) : Stage.portrait(b.firstChild, { races: S.races.slice(0, 1), classes: [id], gender: S.gender, slots: Object.fromEntries(['head', 'armor', 'boots', 'hand1', 'hand2'].map(k => [k, { b: 16, on: true }])) }, true); });
+  if (!g.childElementCount) Object.entries(data).forEach(([id, d]) => { const b = el('button', 'pc', `<canvas width="330" height="385"></canvas><em>${d.exp}</em><b>${cname(d)}</b>`); b.dataset.id = id; b.onclick = () => pick(id); g.append(b); if (Stage.ok) race ? Stage.portrait(b.firstChild, { races: [id], classes: ['none'], gender: S.gender }) : Stage.portrait(b.firstChild, { races: S.races.slice(0, 1), classes: [id], gender: S.gender, slots: Object.fromEntries(['head', 'armor', 'boots', 'hand1', 'hand2'].map(k => [k, { b: 16, on: true }])) }, true); });
   [...g.children].forEach(b => { const i = sel.indexOf(b.dataset.id); b.classList.toggle('sel', i >= 0); b.querySelector('u')?.remove(); if (i >= 0 && multi) b.append(el('u', '', i + 1)); });
   $('#pickInfo').innerHTML = sel.flatMap(id => data[id].b.map(([ic, t, x]) => `<div class="pw">${ico(ic)}<span><b>${t}</b>${x}</span></div>`)).join('');
 }
@@ -340,4 +343,4 @@ function fail(e) { console.error(e); app.classList.remove('booting'); app.classL
 GL.busy = () => { $('#boot small').textContent = 'Ligando o 3D…'; }; Stage.listeners.fail = fail; $('#failBtn').onclick = () => { GL.retry(); saveNow(); location.reload(); };
 const ready = Stage.init($('#gl')).then(() => { Stage.tray.onHit = k => Sfx.knock(k); area(); render(); app.classList.remove('booting'); }).catch(fail);
 document.fonts?.ready.then(area);
-globalThis.Munchkin = { get S() { return S; }, R, undo, Stage, Sfx, render, select, changeLevel, openFight, openFlee, openSteal, victory, died, flipCoin, newGame, ready, tierOf, winCheck, get flee() { return F; } };
+globalThis.Munchkin = { get S() { return S; }, R, undo, Stage, Limits: LIMITS, Sfx, render, select, changeLevel, openFight, openFlee, openSteal, victory, died, flipCoin, newGame, ready, tierOf, winCheck, get flee() { return F; } };

@@ -25,9 +25,11 @@ async function openPage({ stored, w = 390, h = 844, live = false, ctx } = {}) {
   const page = await (ctx || browser).newPage({ viewport: { width: w, height: h } }), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
   await page.addInitScript(([k, s]) => { try { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.clear(); if (s !== null) localStorage.setItem(k, s); } } catch {} }, [STORE, stored ?? null]);
+  // o palco já nasce parado: sem GPU, os quadros da abertura de uma página travam o desenho de todas as outras
+  if (!live) await page.addInitScript(() => { let M; Object.defineProperty(globalThis, 'Munchkin', { configurable: true, get: () => M, set(v) { M = v; v.Stage.manual = true; } }); });
   await page.goto(BASE + 'index.html'); await page.waitForFunction(() => window.Munchkin, null, { timeout: 30000 }); await page.evaluate(() => Munchkin.ready);
   // sem GPU cada quadro é lento: o teste avança o tempo sozinho e só desenha quando precisa
-  if (!live) await page.evaluate(() => { const St = Munchkin.Stage; St.manual = true; St.thumbs.length = 0; setInterval(() => { St.tick(.05); St.thumbs.length = 0; }, 16); });
+  if (!live) await page.evaluate(() => { const St = Munchkin.Stage; St.manual = true; St.tick(.05); St.thumbs.length = 0; setInterval(() => { St.tick(.05); St.thumbs.length = 0; }, 16); });
   return { page, errors };
 }
 // números rolam até o valor novo: espera o placar parar antes de ler
@@ -160,10 +162,35 @@ async function powers() { // golpe de cada classe em cada grau (a pé e montado)
   });
   ok(!bad.length && !errors.length, 'poderes de todas as classes e graus e ataques dos 8 monstros, sem erro e sem sobra', [...bad, ...errors].slice(0, 6)); await page.close();
 }
+// peso por quadro no aparelho de referência (iPhone 13 Pro Max: 428x926 a 3x): estourou o teto de src/gfx/pace.js, a versão não sai
+async function weight() {
+  const page = await browser.newPage({ viewport: { width: 428, height: 926 }, deviceScaleFactor: 3 }), errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(BASE + 'index.html'); await page.waitForFunction(() => window.Munchkin, null, { timeout: 30000 }); await page.evaluate(() => Munchkin.ready);
+  const got = await page.evaluate(async () => {
+    const { S, R, Stage: St, Limits: L } = Munchkin, out = {}, nap = ms => new Promise(r => setTimeout(r, ms)); St.manual = true; const all = () => { for (const k of R.SLOT_KEYS) Object.assign(S.slots[k], { b: 30, on: true, walk: false }); };
+    const texMB = () => { const seen = new Set(), add = t => t?.isTexture && seen.add(t); St.scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) add(m[k]); for (const u of Object.values(m.uniforms || {})) add(u.value); } }); Object.values(St.arenaTex).forEach(add); let n = 0; for (const t of seen) if (t.image?.width) n += t.image.width * t.image.height * 4; return Math.round(n / 1048576); };
+    const weigh = name => { for (let i = 0; i < 40; i++) St.tick(.05); St.thumbs.length = 0; St.frame(.001); const i = St.r.info.render; out[name] = { calls: i.calls, tris: i.triangles, dpr: St.r.domElement.width / 428, texMB: texMB() }; };
+    Object.assign(S, { races: ['elf'], classes: ['wizard', 'cleric'], superMunchkin: true, gender: 'F', level: 9 }); all(); Munchkin.render(); weigh('salao');
+    Object.assign(S, { races: ['dwarf'], classes: ['warrior', 'thief'] }); all(); Munchkin.render(); S.combat.monster = 40; S.combat.helper = 33; Munchkin.openFight(); for (let i = 0; i < 80 && !St.mon; i++) await nap(50); for (const i of [1, 2, 3, 4, 0]) { await St.arena(i); for (let j = 0; j < 12; j++) St.tick(.05); } Munchkin.render(); await nap(700); weigh('combate'); out.cobre = 1 - St.area.floor / St.area.h;
+    St.fx.prime(St.r, St.scene, St.cam); const was = St.r.info.programs.length; for (const c of ['warrior', 'wizard', 'cleric', 'bard']) { St.strike.call({ __proto__: St, hero: { __proto__: St.hero, R: { hand1: c } } }, St.at(St.mon.root), 1.4); for (let i = 0; i < 9; i++) { St.tick(.08); St.frame(.001); } } out.programas = St.r.info.programs.length - was;
+    // abrir e fechar painel não pode refazer a tela (o Safari perde memória a cada vez)
+    let sizes = 0; const old = St.r.setSize; St.r.setSize = function (...a) { sizes++; return old.apply(this, a); }; St.home(); document.querySelector('#fight').classList.add('hidden'); Munchkin.select('head'); await nap(50); Munchkin.select(null); await nap(50); St.r.setSize = old; out.refez = sizes;
+    // ritmo e nitidez: tela de 60 e de 120 Hz, parado, pouca energia e aparelho sem fôlego
+    const P = St.pace.constructor, run = (hz, fps, secs, gpu = () => 0, p = new P(3)) => { let n = 0, t = 1000; const q = 1000 / hz, drawn = []; while (t < 1000 + secs * 1000) { const ms = p.due(t, fps); let cost = 0; if (ms) { n++; p.learn(ms); cost = gpu(p.pr); } t += Math.max(q, Math.ceil(cost / q - .01) * q); } return { fps: Math.round(n / secs), pr: p.pr, p }; };
+    const a = run(60, 60, 6), b = run(120, 60, 6), c = run(120, 30, 6), d = run(60, 30, 6), e = run(60, 20, 6), f = run(30, 60, 20), g = run(60, 60, 12, pr => pr > 2 ? 25 : 12), h = run(120, 120, 6);
+    out.ritmo = [a.fps, b.fps, c.fps, d.fps, e.fps, h.fps]; out.nitidez = { liso: a.pr, poucaEnergia: f.pr, semFolego: g.pr, volta: run(60, 60, 90, () => 5, g.p).pr }; St.pace.touch = -1e6; St.spinV = 0; St.held = false; St.boost = St.curse = St.shake = 0; out.L = L; return out;
+  });
+  const L = got.L; for (const k of ['salao', 'combate']) { const w = got[k]; ok(w.calls <= L.calls && w.tris <= L.tris && w.texMB <= L.texMB && w.dpr === L.dpr, `peso da cena no iPhone 13 Pro Max: ${k} (${w.calls} chamadas, ${Math.round(w.tris / 1e3)} mil triângulos, ${w.texMB} MB de imagem)`, w); }
+  ok(got.programas === 0, 'nenhum golpe compila programa na hora (sem engasgo no primeiro ataque)', got.programas); ok(got.cobre > .25, 'o palco não desenha o que o painel de combate cobre', got.cobre); ok(got.refez === 0, 'abrir painel não refaz a tela', got.refez);
+  ok(got.ritmo.join() === '60,60,30,30,20,120', 'ritmo de quadros em telas de 60 e 120 Hz', got.ritmo); const z = got.nitidez; ok(z.liso === 3 && z.poucaEnergia === 3 && z.semFolego === 2 && z.volta === 3, 'nitidez desce sem fôlego, volta depois e não cai no modo de pouca energia', z);
+  ok(!errors.length, 'peso sem erros', errors); await page.close();
+}
 async function live() { // com o desenho de verdade ligado
   const { page, errors } = await openPage({ live: true, w: 320, h: 568 }); await page.waitForFunction(() => !Munchkin.Stage.thumbs.length, null, { timeout: 20000 }); const px = await page.evaluate(() => { const St = Munchkin.Stage; St.frame(.016); const g = St.r.getContext(), b = new Uint8Array(4), seen = new Set(); for (let i = 1; i < 9; i++) for (let j = 1; j < 9; j++) { g.readPixels(St.r.domElement.width * i / 9, St.r.domElement.height * j / 9, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); seen.add(b.join()); } return seen.size; }); ok(px > 25, 'o palco desenha a cena', px); for (const p of [2, 7, 13, 21, 30]) await page.evaluate(async p => { const St = Munchkin.Stage; if (St.mode !== 'combat') await St.combat(p); await St.setPower(p); }, p); await page.waitForFunction(() => Munchkin.Stage.mon?.kind === 'dragon', null, { timeout: 15000 }); ok(!errors.length, 'monstros carregam e o quadro não quebra', errors); await page.close();
 }
-try { const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(','), T = { rules, badStates, play, table, powers, layout, offline, badNet, deadGL, live, duos, models, c1: () => combos(['none', 'warrior']), c2: () => combos(['wizard', 'cleric']), c3: () => combos(['thief', 'bard']) }, l = Object.entries(T).filter(([k]) => !only || only.includes(k)).map(([k, f]) => () => f().catch(e => ok(false, k + ': ' + e.message.split('\n').slice(0, 3).join(' ')))); await Promise.all(Array.from({ length: 3 }, async () => { while (l.length) await l.shift()(); })); }
+try { const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(','), T = { rules, badStates, play, table, powers, weight, layout, offline, badNet, deadGL, live, duos, models, c1: () => combos(['none', 'warrior']), c2: () => combos(['wizard', 'cleric']), c3: () => combos(['thief', 'bard']) }, pick = solo => Object.entries(T).filter(([k]) => (!only || only.includes(k)) && (k === 'weight') === solo).map(([k, f]) => () => f().catch(e => ok(false, k + ': ' + e.message.split('\n').slice(0, 3).join(' ')))); const l = pick(false); await Promise.all(Array.from({ length: 3 }, async () => { while (l.length) await l.shift()(); }));
+  // o peso é medido em 3x e ocupa a máquina inteira: roda sozinho, com as outras páginas fechadas
+  for (const c of browser.contexts()) await c.close(); for (const f of pick(true)) await f(); }
 finally { await browser.close(); server.close(); }
 if (failures) { console.error(`\n${failures} falha(s)`); process.exit(1); }
 console.log('\nTudo certo.');

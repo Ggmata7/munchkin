@@ -49,16 +49,25 @@ export class Atlas {
 }
 // luz de recorte embutida no material: contorno suave claro em cima, como nos jogos de heróis
 export const RIM = { color: { value: new THREE.Color('#ffd9a0') }, power: { value: .55 } };
+// sombra de contato medida em ao.js: s = pontos da conta por ponto da tela (x, y), força (0 nas miniaturas e no modo leve)
+export const AO = { map: { value: null }, s: { value: new THREE.Vector3() },
+  // lê os 4 pontos vizinhos da conta (metade da resolução) dando peso a quem está na mesma profundidade: contorno limpo
+  glsl: `uniform sampler2D tAO; uniform vec3 uAO; float contact(){ if(uAO.z<=0.) return 1.; float z=1./gl_FragCoord.w, s=0., w=1e-4; vec2 g=gl_FragCoord.xy*uAO.xy-.5, b=floor(g), f=g-b;
+    for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1),float(i>>1)); vec4 q=texelFetch(tAO,ivec2(b+o),0); vec2 m=mix(1.-f,f,o); float k=m.x*m.y*max(.0005,1.-abs((q.g+q.b/255.)*24.-z)*7.); s+=q.r*k; w+=k; } return mix(1.,s/w,uAO.z); }` };
+// sombra da luz principal com 12 toques no lugar de 5: borda macia sem grão
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5[\s\S]*?\) \* 0\.2;/, 'shadow = 0.0; for (int i = 0; i < 12; i++) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 12, phi ) * radius, shadowCoord.z ) ); shadow /= 12.0;');
 export function heroMaterial(at, o = {}) {
   const m = new THREE.MeshStandardMaterial({ map: at.map, roughnessMap: at.pbr, metalnessMap: at.pbr, emissiveMap: at.em, emissive: '#ffffff', roughness: 1, metalness: 1, envMapIntensity: 1, side: THREE.DoubleSide, shadowSide: THREE.BackSide, ...o }); // duas faces: por dentro de capas, chapéus e golas aparece o forro, e não o cenário
   return withRim(m);
 }
 export function withRim(m) {
   m.onBeforeCompile = s => {
-    s.uniforms.uRim = RIM.color; s.uniforms.uRimP = RIM.power; s.uniforms.uFlash = m.userData.flash; s.uniforms.uFlashC = m.userData.flashC;
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim, uFlashC; uniform float uRimP, uFlash;')
+    s.uniforms.uRim = RIM.color; s.uniforms.uRimP = RIM.power; s.uniforms.uFlash = m.userData.flash; s.uniforms.uFlashC = m.userData.flashC; s.uniforms.tAO = AO.map; s.uniforms.uAO = AO.s;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim, uFlashC; uniform float uRimP, uFlash;\n' + AO.glsl)
+      .replace('#include <aomap_fragment>', `float cA = contact(); // a cor da peça rebate nas frestas: sombra funda, nunca suja
+        vec3 cB = mix(vec3(cA), vec3(1.0), diffuseColor.rgb * 0.5 * cA); reflectedLight.indirectDiffuse *= cB; reflectedLight.indirectSpecular *= mix(0.25, 1.0, cA); reflectedLight.directDiffuse *= mix(vec3(1.0), cB, 0.5); reflectedLight.directSpecular *= mix(0.3, 1.0, cA);`)
       .replace('#include <opaque_fragment>', `float rimF = pow(1.0 - saturate(dot(normalize(normal), normalize(vViewPosition))), 3.2);
-        vec3 wn = inverseTransformDirection(normal, viewMatrix); outgoingLight += uRim * rimF * uRimP * (0.35 + 0.65 * smoothstep(-0.2, 0.8, wn.y)) * (0.35 + diffuseColor.rgb);
+        vec3 wn = inverseTransformDirection(normal, viewMatrix); outgoingLight += cA * uRim * rimF * uRimP * (0.35 + 0.65 * smoothstep(-0.2, 0.8, wn.y)) * (0.35 + diffuseColor.rgb);
         outgoingLight = mix(outgoingLight, uFlashC * (0.55 + 0.45 * rimF) * 1.6, uFlash); // golpe: o corpo pisca na cor do poder
         #include <opaque_fragment>`);
   };
