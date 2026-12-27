@@ -1,9 +1,9 @@
-# Pinta a vista da janela da arena para cada grupo de monstros (no mesmo estilo de volcano.py).
-# Uso: python3 tools/arenas.py   (lê assets/bg-arena2.webp, grava assets/bg-arena-<nome>.webp)
-# O quarto é o mesmo; só a paisagem da janela muda. A cor do quarto e os efeitos vivos ficam em stage.js (ARENAS).
+# Pinta a vista da janela da arena para cada grupo de monstros.
+# Uso: python3 tools/arenas.py   (grava assets/win-<nome>.webp: só a janela, com o contorno do arco na transparência)
+# O quarto é um só (bg-arena3.webp, tools/rooms.py) e fica uma vez na memória; só a paisagem da janela muda. A cor do quarto e os efeitos vivos ficam em stage.js (ARENAS).
 import math, random
 from PIL import Image, ImageDraw, ImageFilter
-A = 'assets/'; X, Y, W, H, K = 380, 480, 540, 480, 4
+DIR = 'assets/'; X, Y, W, H, K = 380, 480, 540, 480, 4
 hexc = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 mix = lambda a, b, t: tuple(round(p + (q - p) * t) for p, q in zip(a, b))
 P = lambda pts: [(x * K, y * K) for x, y in pts]
@@ -25,10 +25,46 @@ class Pic:
     def tree(s, x, y, h, c, c2=None):  # pinheiro de três andares
         for i in range(3): w = h * (.42 - i * .1); top = y - h * (.38 + i * .3); s.poly([(x - w, y - h * .18 - i * h * .28), (x, top - h * .2), (x + w, y - h * .18 - i * h * .28)], c if i % 2 == 0 or not c2 else c2)
         s.poly([(x - h * .04, y), (x - h * .04, y - h * .2), (x + h * .04, y - h * .2), (x + h * .04, y)], '#2a1a14')
+OUT = (810, 720)  # 1,5x: nitidez da tela do iPhone 13 Pro Max
 def finish(pic, name):
-    src = Image.open(A + 'bg-arena2.webp').convert('RGB'); m = Image.new('L', pic.im.size)
-    ImageDraw.Draw(m).polygon(P([(39, 445), (38, 210), (49, 153), (82, 100), (130, 68), (190, 56), (348, 56), (406, 69), (457, 102), (487, 153), (497, 210), (496, 445)]), fill=255)
-    im = pic.im.resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(.7)); src.paste(im, (X, Y), m.resize((W, H), Image.LANCZOS)); src.save(A + f'bg-arena-{name}.webp', quality=90, method=6); print('ok', name)
+    m = Image.new('L', pic.im.size); ImageDraw.Draw(m).polygon(P([(39, 445), (38, 210), (49, 153), (82, 100), (130, 68), (190, 56), (348, 56), (406, 69), (457, 102), (487, 153), (497, 210), (496, 445)]), fill=255)
+    im = pic.im.resize(OUT, Image.LANCZOS).filter(ImageFilter.GaussianBlur(.6)); im.putalpha(m.resize(OUT, Image.LANCZOS)); im.save(DIR + f'win-{name}.webp', quality=92, method=6, exact=True); print('ok', name)
+
+# ---------- vulcão: entardecer em brasa, rios de lava que serpenteiam (demônio, dragão) ----------
+random.seed(4); p = Pic([(0, '#4a1238'), (.3, '#8c2145'), (.58, '#d14a48'), (.8, '#f08a4e'), (1, '#ffc46e')])
+p.glow(262, 150, 120, '#ff9a4a', 210)
+# fumaça em camadas, subindo para a direita
+for col, off in (('#3a1130', 0), ('#54193b', 7)):
+    for cx, cy, r in ((268, 128, 17), (282, 108, 23), (300, 86, 29), (326, 66, 35), (362, 50, 40), (404, 40, 42), (300, 60, 24), (446, 36, 40)): p.d.ellipse([(cx - r + off * .3) * K, (cy - r + off) * K, (cx + r - off * .9) * K, (cy + r - off * .9) * K], fill=hexc(col))
+# serras ao longe
+p.d.polygon(P([(0, 300), (46, 262), (84, 290), (120, 270), (170, 318), (380, 322), (416, 274), (448, 300), (486, 252), (540, 296), (540, 480), (0, 480)]), fill=hexc('#c2473f'))
+p.d.polygon(P([(0, 348), (52, 322), (98, 344), (150, 330), (400, 336), (440, 312), (480, 340), (540, 318), (540, 480), (0, 480)]), fill=hexc('#8a2a3c'))
+# cone de encosta curva, com lado iluminado e lado na sombra
+top = 156; L = [(232, top), (222, 178), (207, 208), (186, 246), (158, 288), (120, 332), (74, 372), (18, 404), (0, 412)]; R = [(294, top + 2), (305, 182), (321, 214), (343, 252), (373, 294), (412, 336), (460, 374), (516, 404), (540, 414)]
+p.d.polygon(P(L + [(0, 480), (540, 480)] + R[::-1] + [(284, 162), (270, 156), (256, 163), (244, 157)]), fill=hexc('#4a1532'))
+p.d.polygon(P([(284, 162), (294, 158)] + R[1:] + [(540, 480), (330, 480), (318, 400), (334, 340), (306, 290), (312, 240), (290, 200)]), fill=hexc('#34102a'))
+p.d.polygon(P([(232, top), (222, 178), (207, 208), (186, 246), (158, 288), (120, 332), (74, 372), (108, 366), (150, 330), (178, 292), (204, 262), (214, 226), (232, 200)]), fill=hexc('#6d2039'))
+# lava: a boca e rios que serpenteiam e afinam
+def river(pts, w0, w1, col):
+    n = len(pts); lf, rt = [], []
+    for i, (x, y) in enumerate(pts):
+        a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]; dx, dy = b[0] - a[0], b[1] - a[1]; q = math.hypot(dx, dy) or 1; w = (w0 + (w1 - w0) * i / (n - 1)) / 2; lf.append((x - dy / q * w, y + dx / q * w)); rt.append((x + dy / q * w, y - dx / q * w))
+    p.d.polygon(P(lf + rt[::-1]), fill=hexc(col)); x, y = pts[-1]; p.d.ellipse([(x - w1 / 2) * K, (y - w1 / 2) * K, (x + w1 / 2) * K, (y + w1 / 2) * K], fill=hexc(col))
+def curve(p):  # Catmull-Rom
+    o = []; q = [p[0]] + p + [p[-1]]
+    for i in range(1, len(q) - 2):
+        for s in range(14):
+            t = s / 14; o.append(tuple(.5 * (2 * q[i][k] + (q[i + 1][k] - q[i - 1][k]) * t + (2 * q[i - 1][k] - 5 * q[i][k] + 4 * q[i + 1][k] - q[i + 2][k]) * t * t + (3 * q[i][k] - q[i - 1][k] - 3 * q[i + 1][k] + q[i + 2][k]) * t ** 3) for k in (0, 1)))
+    return o + [p[-1]]
+A = curve([(256, 158), (252, 184), (262, 212), (248, 246), (258, 282), (238, 322), (246, 366), (226, 410), (232, 450)]); B = curve([(258, 280), (278, 306), (274, 336), (300, 366), (302, 398)]); C = curve([(276, 158), (283, 182), (278, 204), (292, 232), (294, 252)]); D_ = curve([(240, 158), (232, 178), (226, 198), (212, 222)])
+for a, w in ((A, 19), (B, 11), (C, 11), (D_, 9)): river(a, w + 5, w * .62 + 5, '#b52a2c')
+for a, w in ((A, 19), (B, 11), (C, 11), (D_, 9)): river(a, w, w * .62, '#ff7a2e')
+for a, w in ((A, 19), (B, 11), (C, 11), (D_, 9)): river(a[:int(len(a) * .86)], w * .45, w * .16, '#ffd978')
+p.d.polygon(P([(231, 157), (244, 149), (262, 146), (282, 149), (295, 158), (284, 164), (270, 158), (256, 166), (244, 159)]), fill=hexc('#ff8f38')); p.d.polygon(P([(242, 156), (254, 151), (272, 151), (284, 156), (270, 155), (256, 160)]), fill=hexc('#ffe39a'))
+p.glow(263, 150, 30, '#ffb35a', 120)
+for _ in range(34):  # brasas
+    a = random.uniform(-1.15, 1.15); q = random.uniform(24, 118); x, y = 263 + math.sin(a) * q, 148 - math.cos(a) * q * .8; r = random.uniform(.9, 2.3) * (1.25 - q / 150); p.d.ellipse([(x - r) * K, (y - r) * K, (x + r) * K, (y + r) * K], fill=hexc(random.choice(['#ffd978', '#ff9a4a', '#ffbf62'])))
+finish(p, 'volcano')
 
 # ---------- pântano: noite verde, névoa, árvores mortas e cogumelos que brilham (gosma, cogumelo) ----------
 p = Pic([(0, '#0e1f26'), (.35, '#1d3d3a'), (.7, '#3d6b4a'), (1, '#7fae6a')])
