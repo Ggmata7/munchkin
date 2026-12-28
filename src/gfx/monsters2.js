@@ -369,5 +369,46 @@ const squid = {
   },
 };
 
-export const MORE = { undead, critter, bird, bug, plant, floater, squid };
-export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho', plant: 'Planta', floater: 'Assombração', squid: 'Tentáculos' };
+// coisas feitas, não nascidas: Golem de Pedra, Golem de Goma, Armadura Vazia, Hidrante e o Gazebo
+const golem = {
+  k: 1, h: 2.3, x: 1.05, raise: 1.8, gape: .06,
+  pal: { hide: { c: ['#b8b0a8', '#80786e', '#3e3832'], r: .95 }, hide2: { c: '#d0c8be', r: .95 }, mane: { c: '#2a2420', r: .9 }, leaf: { c: ['#9ad86a', '#4a9a34', '#1e5a1a'], r: .8 }, glow: { c: '#9ae8ff', r: .3, e: '#20a8ff' } },
+  piv: { head: [0, 1.7, .05], armL: [.55, 1.55, 0], armR: [-.55, 1.55, 0], legL: [.25, .6, 0], legR: [-.25, .6, 0], jaw: [0, 1.7, .3] },
+  vars: {
+    stone: { shape: 'rock', dress: 'moss' }, gummi: { shape: 'rock', k: .8, dress: 'gummi', pal: { hide: { c: ['#ff9aa0', '#f03a50', '#8a0a24'], r: .12 }, hide2: { c: '#ffd0d8', r: .15 }, mane: { c: '#6a0a1a', r: .3 } } },
+    suit: { shape: 'armor', pal: { hide: { c: ['#e0e8f4', '#9aa8bc', '#4a5468'], r: .3, m: .85 }, hide2: { c: '#c8d4e4', r: .3, m: .85 }, mane: { c: '#0e0c14', r: .5 }, cloth1: { c: '#a83a34', r: .8 } } },
+    hydrant: { shape: 'hydrant', k: .95, pal: { hide: { c: ['#ff6a5a', '#d82a24', '#6a0a0a'], r: .35, m: .3 }, hide2: { c: '#ffd84a', r: .35, m: .3 }, mane: { c: '#3a0a0a', r: .5 } } },
+    gazebo: { shape: 'gazebo', k: 1.1, h: 2.8, pal: { hide: { c: ['#ffffff', '#e8e0d4', '#a89e90'], r: .7 }, hide2: { c: '#d84a3a', r: .7 }, wood: { c: ['#c8945a', '#8a5a2e', '#4a2e14'], r: .9 }, mane: { c: '#3a2418', r: .8 } } },
+  },
+  skin(W) {
+    const sh = W.shape || 'rock', k = new Skin(sh === 'rock' ? .08 : .12);
+    if (sh === 'rock') { k.box([0, 1.15, 0], [.52, .5, .4], .16, 0, .12).box([0, 1.72, .08], [.3, .26, .28], .12, HEAD, .08).box([0, .66, 0], [.4, .16, .3], .1, 0, .1);
+      k.loose(() => k.pair(s => { k.box([s * .68, 1.45, 0], [.2, .17, .19], .08, arm(s), .06).box([s * .74, 1.08, .06], [.17, .24, .17], .07, arm(s), .05).box([s * .76, .72, .12], [.21, .15, .2], .08, arm(s), .05); k.box([s * .26, .38, 0], [.17, .26, .18], .08, leg(s), .06); k.box([s * .27, .09, .06], [.19, .09, .24], .06, leg(s), .05); (k.tips ||= []).push({ p: [s * .76, .58, .3], d: [0, -.6, .8], r: .05, j: arm(s) }); })); }
+    if (sh === 'armor') { k.ball([0, 1.2, .02], [.42, .42, .32], 0, .1).ball([0, .8, 0], [.32, .14, .24], 0, .1).limb([[0, 1.62, .04], [0, 1.9, .04]], [.25, .25], HEAD, .06);
+      k.loose(() => k.pair(s => { k.ball([s * .48, 1.48, 0], [.2, .17, .18], arm(s), .06).limb([[s * .5, 1.42, 0], [s * .6, 1.08, .06], [s * .6, .8, .2]], [.11, .1, .09], arm(s), .05); hand(k, [s * .6, .74, .26], .1, arm(s), [0, -.4, .9], s); k.limb([[s * .17, .72, 0], [s * .2, .42, .04], [s * .2, .12, 0]], [.14, .11, .1], leg(s), .06); foot(k, [s * .21, .08, .1], [.13, .07, .2], leg(s), 2); })); }
+    if (sh === 'hydrant') { k.limb([[0, .1, 0], [0, 1.5, 0]], [.4, .36], 0, .04).ball([0, 1.6, 0], [.42, .28, .42], HEAD, .06); k.loose(() => k.pair(s => { k.limb([[s * .3, 1.0, 0], [s * .58, 1.0, .06]], [.15, .15], arm(s), .04); (k.tips ||= []).push({ p: [s * .58, 1.0, .06], d: [s, 0, 0], r: .001, j: arm(s) }); })); }
+    if (sh === 'gazebo') { k.box([0, .12, 0], [.9, .12, .9], .06, 0, .02); k.prim((x, y, z) => { const r = Math.max(Math.abs(x), Math.abs(z), (Math.abs(x) + Math.abs(z)) * .72); return Math.max(r - (1.1 - (y - 1.9) * 1.3), 1.9 - y, y - 2.75); }, [-1.2, 1.85, -1.2], [1.2, 2.8, 1.2], HEAD, .03); }
+    return [[k, 'hide']];
+  },
+  make(m, k, b, W) {
+    const sh = W.shape || 'rock', d = W.dress, core = k.core;
+    const B = m.part('body', [0, .8, 0], b => {
+      if (d === 'moss') for (const [x, y, z, r] of [[.3, 1.62, .1, .1], [-.38, 1.5, -.2, .12], [.1, 1.62, -.25, .09], [-.2, .82, .3, .08]]) b.add(warp(sph(r, 12, 8), q => { q.y *= .45; }), 'leaf', [x, y, z]);
+      if (d === 'moss') for (const [y, a] of [[1.3, 30], [1.0, -40], [.75, 160]]) { const p = core.ray([[0, y, 0], dirOf(a, 0)], -.004); b.add(warp(box(.18, .015, .02, .005), q => q), 'mane', p, [0, rad(a), rad(30)]); }
+      if (sh === 'armor') { core.patch(b, 'hide2', (u, v) => [[0, 1.0 + u * .4, 0], dirOf(v * 70 - 35, 0)], { n: 4, m: 8, lift: .03, crease: 40, rim: 'cloth1', rimR: .02 }); b.add(warp(tor(.33, .05, 30, 8), q => { q.z *= .78; }), 'cloth1', [0, .86, 0]); b.add(box(.1, .1, .05, .02), 'gold', [0, .86, .27]); }
+      if (sh === 'hydrant') { for (const y of [.18, 1.42]) b.add(cyl(.46, .46, .1, 30, .02), 'hide2', [0, y, 0]); for (const s of [1, -1]) b.add(cyl(.12, .12, .06, 6, .01), 'hide2', [s * .6, 1.0, .06], [0, 0, PI / 2]); b.add(cyl(.16, .17, .05, 24, .01), 'hide2', [0, .95, .38], [PI / 2, 0, 0]); }
+      if (sh === 'gazebo') { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + PI / 8; b.add(cyl(.05, .06, 1.7, 10), 'wood', [S(a) * .85, 1.08, C(a) * .85]); if (i > 1 && i < 7) for (const y of [.5, .7]) b.add(box(.58, .035, .035, .01), 'hide', [S(a + PI / 8) * .79, y, C(a + PI / 8) * .79], [0, a + PI / 8, 0]); } b.add(cyl(.98, .98, .06, 8), 'wood', [0, 1.9, 0], [0, PI / 8, 0]); }
+    });
+    m.part('head', m.piv.head, b => {
+      if (sh === 'rock') { const c = [0, 1.72, .08]; b.both(() => { const p = k.ray([c, dirOf(24, 6)], -.04); toonEye(b, p, [-4, 16], .085, { lid: d === 'moss' ? 46 : 18, tilt: d === 'moss' ? 6 : 18, brow: d === 'gummi' ? null : 'mane', skin: 'hide' }); }); mouth(k, b, c, { A: 30, e: -18, H: 5, bend: d === 'gummi' ? 18 : 6, lip: 'mane', lipR: .012 }); }
+      if (sh === 'armor') { const c = [0, 1.76, .04]; k.patch(b, 'mane', (u, v) => [c, dirOf((v * 2 - 1) * 40, -6 + u * 14)], { n: 3, m: 16, lift: .004, crease: 70 }); b.both(() => { const p = k.ray([c, dirOf(16, 2)], -.004); b.add(sph(.04, 12, 8), 'glow', p, null, [1.4, .7, .6]); }); b.add(warp(cone(.06, .5, 10), q => { q.x *= .3; q.z -= q.y * q.y * .9; }), 'cloth1', [0, 2.18, -.05], [rad(-30), 0, 0]); b.add(box(.04, .3, .5, .02), 'hide2', [0, 1.98, 0]); }
+      if (sh === 'hydrant') { const c = [0, 1.25, 0]; b.both(() => { const p = k.ray([c, dirOf(22, 12)], -.04); toonEye(b, p, [-6, 18], .1, { lid: 22, tilt: 22, brow: 'mane', skin: 'hide' }); }); mouth(k, b, c, { A: 30, e: -6, H: 5, bend: 10, up: [[.3, .06], [.7, .06]], lip: 'mane', lipR: .012 }); b.add(cyl(.08, .1, .12, 12), 'hide2', [0, 1.92, 0]); }
+      if (sh === 'gazebo') { const c = [0, 2.1, 0]; b.both(() => { const p = k.ray([c, dirOf(20, 4)], -.04); toonEye(b, p, [-2, 14], .14, { lid: 26, tilt: 26, brow: 'mane', skin: 'hide' }); }); mouth(k, b, [0, 2.12, 0], { A: 30, e: -6, H: 4, bend: -10, up: [[.3, .07], [.5, .07], [.7, .07]], lip: 'mane', lipR: .014 }); b.add(sph(.08, 12, 10), 'hide2', [0, 2.82, 0]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; k.strap(b, 'hide2', [[[0, 2.05, 0], [S(a), -.7, C(a)]], [[0, 2.5, 0], [S(a), .15, C(a)]], [[0, 2.85, 0], [S(a) * .1, 1, C(a) * .1]]], .025); } }
+    }, B);
+    if (sh === 'armor') m.part('armR', m.piv.armR, b => b.at([-.6, .7, .32], [rad(24), 0, rad(8)], () => { b.add(cyl(.03, .03, .22, 10), 'leatherD'); b.add(box(.24, .04, .06, .015), 'steelD', [0, .12, 0]); b.add(plate([[-.06, .14], [.06, .14], [.05, .95], [0, 1.06], [-.05, .95]], .03, .012), 'steel'); }), B);
+    if (k.tips) claws(m, k, sh === 'rock' ? 'hide2' : 'hide2', sh === 'hydrant' ? .01 : .4);
+  },
+};
+
+export const MORE = { undead, critter, bird, bug, plant, floater, squid, golem };
+export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho', plant: 'Planta', floater: 'Assombração', squid: 'Tentáculos', golem: 'Golem' };
