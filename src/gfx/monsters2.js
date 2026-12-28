@@ -510,6 +510,18 @@ const folk = {
   },
 };
 
+// variantes de cor e tamanho para as famílias antigas (a forma é a mesma; só pele, pelo e porte mudam)
+const H = (c, r = .6, o = {}) => ({ c, r, ...o });
+export const OLD_VARS = {
+  goblin: { lame: { k: .85 }, orc: { k: 1.12, pal: { hide: H('#7a9a5a'), hide2: H('#b8c88a'), mane: H('#2a1e14', .8) } }, kobold: { k: .8, pal: { hide: H('#d06a3a'), hide2: H('#f0b07a'), mane: H('#5a2010', .8) } } },
+  slime: { cube: { pal: { hide: H(['#e6fcff', '#9ae4f0', '#3aa8c0'], .15), hide2: H('#d8f8ff', .15), mane: H('#2a7a9a', .3) } }, germ: { k: .8, pal: { hide: H(['#ffb8f0', '#d86ad0', '#7a2a8a'], .25), hide2: H('#ffd8f8', .2), mane: H('#5a1a6a', .3) } }, snot: { k: 1.2, pal: { hide: H(['#f0f8a0', '#c8d84a', '#7a8a1e'], .15), hide2: H('#f4fcc8', .15), mane: H('#5a6a14', .3) } }, grape: { pal: { hide: H(['#d8a8ff', '#8a3ad0', '#3a0a6a'], .12), hide2: H('#e8ccff', .15), mane: H('#2a0a4a', .3) } } },
+  ogre: { troll: { pal: { hide: H('#7aa07a'), hide2: H('#c0d8b0'), mane: H('#2a3a2a', .8) } }, gm: { pal: { hide: H('#c8a07a'), hide2: H('#f0d8b8'), mane: H('#4a2a1a', .8) } }, sea: { pal: { hide: H('#5a9aa0'), hide2: H('#a8d8d0'), mane: H('#1a4a4a', .8) } } },
+  yeti: { bigfoot: { pal: { hide: H(['#c8946a', '#8a5a34', '#4a2a14'], .9), hide2: H('#d8b08a', .7), mane: H('#3a1e0e', .8) } }, frost: { k: 1.1, pal: { hide: H(['#f0f8ff', '#b8d8f4', '#6a94c8'], .7), hide2: H('#9ad0f0', .4), mane: H('#2a5a9a', .6) } } },
+  demon: { tongue: { pal: { hide: H('#c83a7a'), hide2: H('#f08ab0'), mane: H('#3a0a2a', .7) } }, bull: { k: 1.1, pal: { hide: H('#8a2a1e'), hide2: H('#d86a3a'), mane: H('#1a0a0a', .7) } }, lust: { pal: { hide: H('#e85aa8'), hide2: H('#ffb0d8'), mane: H('#5a0a3a', .7) } }, kali: { k: 1.1, pal: { hide: H('#3a5ac8'), hide2: H('#8aa8f0'), mane: H('#0a0a2a', .6) } }, storm: { k: 1.1, pal: { hide: H('#6a7a9a'), hide2: H('#b8c8e0'), mane: H('#1a2a4a', .6) } } },
+  dragon: { plutonium: { k: 1.08, pal: { hide: H('#7ad83a', .45), hide2: H('#e8ff8a', .5), mane: H('#1e5a14', .6), glow: H('#d8ff6a', .3, { e: '#8aff20' }) } }, jabber: { pal: { hide: H('#8a5aa8', .5), hide2: H('#e0c0f0', .55), mane: H('#3a1a4a', .6) } } },
+  shroom: { fungus: { k: 1.15, pal: { mane: H('#6a8a3a', .8) } } },
+};
+
 // a pele só muda com o corpo (gordo, mulher, saia, sapato de palhaço, queixo): o resto é roupa por cima
 for (const W of Object.values(folk.vars)) W.shape = [W.fat && 'gordo', W.fem && 'mulher', W.fem && W.skirt, W.big && 'palhaço', W.chin && 'queixo', W.boot].filter(Boolean).join('-') || undefined;
 export const MORE = { undead, critter, bird, bug, plant, floater, squid, golem, folk };

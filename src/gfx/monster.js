@@ -1,6 +1,6 @@
 // Monstros do combate, no mesmo estilo dos heróis e das montarias: quanto mais forte, maior e mais assustador.
 import * as THREE from 'three'; import { Skin, spine, smax } from './sdf.js'; import { Beast, forge, fan, round, dot, dirOf, batWing, toonEye, mouth } from './beast.js';
-import { box, sph, cyl, cone, tor, lathe, gem, plate, tube, warp, sheet, mirror, TAU, PI, rad } from './geo.js'; import { crown, gemSet, EMBLEM } from './parts.js'; import { MORE, MORE_NAMES } from './monsters2.js';
+import { box, sph, cyl, cone, tor, lathe, gem, plate, tube, warp, sheet, mirror, TAU, PI, rad } from './geo.js'; import { crown, gemSet, EMBLEM } from './parts.js'; import { MORE, MORE_NAMES, OLD_VARS } from './monsters2.js';
 const S = Math.sin, C = Math.cos, BONES = ['body', 'head', 'tail', 'armL', 'armR', 'legL', 'legR', 'jaw', 'wingL', 'wingR'], HEAD = 1, TAIL = 2, JAW = 7, arm = s => s > 0 ? 3 : 4, leg = s => s > 0 ? 5 : 6;
 const GOLD = { c: '#f0b02e', m: .9, r: .3 }, STEEL = { c: '#aeb9ca', m: .85, r: .34 }, base = { white: { c: '#fff8ea', r: .4 }, black: { c: '#15101c', r: .25 }, lips: { c: ['#7a1630', '#4a0c22', '#2c0716'], r: .5 }, blush: { c: '#f0607a', r: .45 }, bone: { c: '#f3e4c0', r: .5 }, gold: GOLD, goldD: { c: '#b8791c', m: .9, r: .4 }, steel: STEEL, steelD: { c: '#59616f', m: .8, r: .42 }, leather: { c: '#8a5530', r: .7 }, leatherD: { c: '#5c3420', r: .75 }, wood: { c: '#94602f', r: .8 }, woodD: { c: '#5f3a1e', r: .85 }, gemA: { c: ['#ffd0d8', '#ff3b5c', '#a80f3a'], r: .12, e: '#3a0410' }, gemB: { c: ['#ffe9a0', '#ffc02e', '#f08a14'], r: .2, e: '#5a3200' } };
 // mão com dedos grossos: base c, raio r, direção dos dedos d
@@ -96,7 +96,7 @@ const KIND = {
       m.part('tail', m.piv.tail, b => b.add(plate([[-.03, -.06], [-.19, .08], [0, .4], [.19, .08], [.03, -.06]], .07, .022), 'mane2', [1.23, .46, -.52], [rad(24), rad(-30), 0]), B); },
   },
 };
-Object.assign(KIND, MORE);
+Object.assign(KIND, MORE); for (const [f, v] of Object.entries(OLD_VARS)) KIND[f].vars = { ...KIND[f].vars, ...v };
 export const NAMES = { slime: 'Gosma', shroom: 'Cogumelo', goblin: 'Goblin', ogre: 'Ogro', yeti: 'Yeti', rex: 'Rex', demon: 'Demônio', dragon: 'Dragão', ...MORE_NAMES }, RANKS = ['', 'Feroz', 'Colossal'];
 // sem carta, o bicho sai do nível impresso (1 a 20); com carta, da família dela. Reforços (Ancestral, Enfurecido…) deixam maior, não trocam o bicho.
 const LINE = [[3, 'slime'], [5, 'shroom'], [7, 'goblin'], [10, 'ogre'], [13, 'yeti'], [16, 'rex'], [19, 'demon'], [1e9, 'dragon']];

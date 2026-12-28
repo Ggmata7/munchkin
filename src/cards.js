@@ -14,7 +14,7 @@ const L = [
   ['flying-frogs', 'Flying Frogs', 0, 2, 1, 1, 'critter', 'frog', [], 0, '−1 na Fuga.'],
   ['mr-bones', 'Mr. Bones', 0, 2, 1, 1, 'undead', 'bones', [], 1, 'Se fugir, perde 1 nível mesmo escapando.'],
   ['large-angry-chicken', 'Large Angry Chicken', 0, 2, 1, 1, 'bird', 'chicken', [], 0, 'Vencendo com fogo, +1 nível extra.'],
-  ['undead-horse', 'Undead Horse', 0, 4, 2, 1, 'undead', 'horse', [['r', 'dwarf', 5]], 1],
+  ['undead-horse', 'Undead Horse', 0, 4, 2, 1, 'critter', 'zhorse', [['r', 'dwarf', 5]], 1],
   ['snails-on-speed', 'Snails on Speed', 0, 4, 2, 1, 'bug', 'snail', [], 0, '−2 na Fuga.'],
   ['leperchaun', 'Leperchaun', 0, 4, 2, 1, 'folk', 'leper', [['r', 'elf', 5]], 0],
   ['harpies', 'Harpies', 0, 4, 2, 1, 'bird', 'harpy', [['c', 'wizard', 5]], 0],
