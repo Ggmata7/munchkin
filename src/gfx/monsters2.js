@@ -212,5 +212,54 @@ const bird = {
   },
 };
 
-export const MORE = { undead, critter, bird };
-export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave' };
+// bichos de casca e de muitas patas: caranguejo, caracol, tartaruga, barata, gorgulho, aranha e abelha. As patas da frente (ou as pinças) usam os ossos dos braços.
+const BUGS = { crab: { body: [[0, .55, 0], [.6, .32, .44]], head: null, legs: 3, claw: 1 }, snail: { body: null, slug: 1 }, turtle: { body: [[0, .62, -.05], [.5, .36, .55]], head: [[0, .78, .62], .24], legs: 2, shell: 1 },
+  roach: { body: [[0, .5, -.12], [.38, .22, .62]], head: [[0, .55, .55], .2], legs: 3, ant: 1 }, weevil: { body: [[0, .62, -.1], [.4, .36, .5]], head: [[0, .66, .48], .2], legs: 3, ant: 1, snout: 1 },
+  spider: { body: [[0, .7, -.25], [.48, .44, .5]], head: [[0, .55, .3], .26], legs: 4 }, bee: { body: [[0, .85, -.3], [.36, .36, .5]], head: [[0, .95, .4], .26], legs: 3, ant: 1, wings: 1, thorax: 1 } };
+const leg6 = (b, s, i, n, y0, r, h = .5, fly = 0) => { const z = (i - (n - 1) / 2) * .32, a = [s * .3, y0, z], kn = [s * (.5 + r), y0 + h * .4, z * 1.15], f = fly ? [s * (.4 + r), y0 - .4, z * 1.2 + .1] : [s * (.66 + r), .03, z * 1.3]; b.add(tube([a, kn, f], [.055, .045, .025], 18, 8), 'mane'); b.add(sph(.05, 10, 8), 'mane', kn); };
+const bug = {
+  k: 1, h: 1.3, x: 1.05, raise: 1.2, gape: .05,
+  pal: { hide: { c: ['#ff8a5a', '#e04a2a', '#8a1a10'], r: .35 }, hide2: { c: '#ffd0b0', r: .5 }, mane: { c: ['#ff9a6a', '#c84a2a', '#6a1a10'], r: .4 }, mane2: { c: '#f0e8ff', r: .2 }, cloth1: { c: '#ffd04a', r: .5 } },
+  piv: { head: [0, .7, .35], tail: [0, .6, -.5], armL: [.4, .62, .3], armR: [-.4, .62, .3], legL: [.3, .5, -.2], legR: [-.3, .5, -.2], jaw: [0, .6, .5], wingL: [.15, 1.1, -.1], wingR: [-.15, 1.1, -.1] },
+  vars: {
+    crab: { shape: 'crab' }, snail: { shape: 'snail', pal: { hide: { c: ['#d8e8a0', '#a8b868', '#5a6a34'], r: .3 }, hide2: { c: '#f0f8d0', r: .3 }, mane: { c: ['#f0a050', '#c86a28', '#6a3410'], r: .4 }, mane2: { c: '#ffffff', r: .3 }, cloth1: { c: '#e8303a', r: .4 } } },
+    turtle: { shape: 'turtle', pal: { hide: { c: ['#a8c870', '#6a8a40', '#3a4a20'], r: .6 }, hide2: { c: '#e8e0a0', r: .6 }, mane: { c: ['#7a5a3a', '#4a3420', '#2a1a10'], r: .7 }, fur: { c: '#5a4434', r: .95 } } },
+    roach: { shape: 'roach', k: 1.15, pal: { hide: { c: ['#a8683a', '#6a3a1a', '#2a140a'], r: .25 }, hide2: { c: '#c8905a', r: .4 }, mane: { c: ['#7a4a2a', '#4a2a14', '#1e0e06'], r: .4 } } },
+    weevil: { shape: 'weevil', pal: { hide: { c: ['#a8c890', '#6a8a5a', '#2e4228'], r: .35 }, hide2: { c: '#d8e8b8', r: .4 }, mane: { c: ['#5a6a4a', '#34402a', '#1a2014'], r: .5 } }, dress: 'zombie' },
+    spider: { shape: 'spider', k: .9, pal: { hide: { c: ['#6a5a8a', '#3a2e5a', '#16102a'], r: .5 }, hide2: { c: '#e84a6a', r: .4 }, mane: { c: ['#4a3e6a', '#2a2040', '#100a1a'], r: .5 } } },
+    bee: { shape: 'bee', pal: { hide: { c: ['#f0e06a', '#c8a828', '#6a5010'], r: .5 }, hide2: { c: '#2a2a24', r: .6 }, mane: { c: ['#4a4a40', '#2a2a24', '#10100c'], r: .5 }, mane2: { c: '#e0f4ff', r: .2 } }, dress: 'zombie' },
+  },
+  skin(W) {
+    const P = BUGS[W.shape || 'crab'], k = new Skin(.12);
+    if (P.slug) k.limb([[0, .14, -.7], [0, .2, -.2], [0, .35, .3], [0, .7, .55]], [.12, .26, .24, .2], 0, .14).ball([0, .9, .62], .22, HEAD, .1);
+    else { k.ball(...P.body, 0, .1); if (P.thorax) k.ball([0, .95, .08], [.28, .26, .26], 0, .1); if (P.head) k.ball(P.head[0], P.head[1], HEAD, .08); if (P.snout) k.limb([[0, .64, .6], [0, .48, .9]], [.08, .05], HEAD, .05); }
+    if (P.shell) k.loose(() => k.pair(s => { for (const z of [.35, -.4]) { k.limb([[s * .4, .5, z], [s * .5, .12, z * 1.1]], [.13, .1], z > 0 ? arm(s) : leg(s), .06); foot(k, [s * .52, .08, z * 1.1 + .06], [.1, .06, .12], z > 0 ? arm(s) : leg(s)); } }));
+    return [[k, 'hide']];
+  },
+  make(m, k, b, W) {
+    const P = BUGS[W.shape || 'crab'], d = W.dress, core = k.core, sh = W.shape || 'crab';
+    const B = m.part('body', [0, .5, 0], b => {
+      if (P.legs && !P.shell) for (const s of [1, -1]) for (let i = P.claw ? 0 : 0; i < P.legs - (P.claw ? 0 : 1); i++) leg6(b, s, i - (P.claw ? 1 : 0), P.legs, P.body[0][1], P.body[1][0] - .3, sh === 'spider' ? .9 : .5, sh === 'bee');
+      if (sh === 'snail') { b.at([0, .62, -.28], [0, PI / 2, 0], () => { for (let i = 0; i < 3; i++) b.add(tor(.36 - i * .1, .14 - i * .03, 30, 12), 'mane', [i * .1 - .1, i * .1, 0], [0, 0, PI / 2]); b.add(sph(.1, 14, 10), 'mane', [.2, .3, 0]); }); b.add(tube([[-.3, .66, -.28], [-.38, .7, -.28], [-.38, .64, .0]], .02, 10, 6), 'cloth1'); for (const s of [1, -1]) b.add(box(.04, .3, .03, .01), 'cloth1', [s * .37, .66, -.28]); }
+      if (sh === 'turtle') { b.add(warp(sph(.62, 30, 18, 0), q => { q.y = Math.max(q.y, -.05) * .7; q.z *= 1.05; }), 'mane', [0, .62, -.05]); b.add(warp(tor(.6, .05, 40, 8), q => { q.z *= 1.05; }), 'hide2', [0, .58, -.05]); for (const [x, z] of [[0, 0], [.28, .2], [-.28, .2], [.28, -.28], [-.28, -.28], [0, .38], [0, -.42]]) b.add(warp(cyl(.13, .14, .04, 6), q => q), 'fur', [x, .62 + .4 * Math.sqrt(Math.max(0, 1 - (x * x + z * z) / .4)) * .7 + .02, z - .05], [Math.atan2(z, .5) * .8, 0, -Math.atan2(x, .5) * .8]); }
+      if (sh === 'bee') b.add(cone(.05, .22, 10), 'black', [0, .82, -.86], [-PI / 2, 0, 0]);
+      if (sh === 'spider') { b.add(warp(sph(.16, 16, 12), q => { q.y *= .3; q.x *= 1.2; }), 'hide2', [0, 1.12, -.25]); b.add(warp(sph(.09, 14, 10), q => { q.y *= .3; }), 'hide2', [0, 1.08, -.05]); }
+      if (sh === 'roach' || sh === 'weevil') b.add(warp(sph(.4, 24, 14), q => { q.y *= .32; q.z *= 1.55; }), 'mane', [0, .7, -.12]);
+    });
+    if (sh === 'bee') for (const z of [-.14, -.34, -.54]) core.patch(b, 'hide2', (u, v) => { const a = v * TAU; return [[0, .85, z + (u - .5) * .09], [S(a), C(a), 0]]; }, { n: 2, m: 36, wrap: true, lift: .006, crease: 60 });
+    if (sh === 'crab') core.patch(b, 'hide2', round(P.body[0], [0, -1, .2], rad(50)), { n: 6, m: 30, wrap: true, lift: .008, crease: 60 });
+    m.part('head', m.piv.head, b => {
+      if (sh === 'crab') b.both(() => { b.add(tube([[.14, .78, .3], [.16, .98, .36]], .03, 8, 6), 'hide'); const p = [.16, 1.04, .37]; b.add(sph(.09, 16, 12), 'hide', p); toonEye(b, [.16, 1.05, .42], [-8, 12], .08, { lid: 22, tilt: 18, skin: 'hide', brow: null }); });
+      else if (sh === 'snail') b.both(() => { b.add(tube([[.1, 1.05, .65], [.16, 1.32, .7]], .028, 8, 6), 'hide'); toonEye(b, [.17, 1.36, .72], [-6, 12], .075, { lid: 18, tilt: 16, skin: 'hide', brow: null }); b.add(warp(box(.1, .05, .05, .02), q => q), 'black', [.08, 1.0, .82], [0, 0, rad(-14)]); });
+      else { const c = P.head[0], r = P.head[1]; b.both(() => { const p = k.ray([c, dirOf(30, 14)], -.03); toonEye(b, p, [-6, 22], r * .38, { lid: d === 'zombie' ? 34 : 18, tilt: 16, brow: 'mane', browH: .3 }); if (sh === 'spider') for (const [a, e] of [[14, 36], [42, 30]]) { const q = k.ray([c, dirOf(a, e)], -.01); b.add(sph(.035, 10, 8), 'black', q); } if (P.ant) b.add(tube([[.06, c[1] + r * .8, c[2] + .04], [.2, c[1] + r * 2, c[2] + .2], [.34, c[1] + r * 2.3, c[2] + .05]], [.018, .014, .01], 16, 6), 'mane'); }); if (sh !== 'turtle') mouth(k, b, c, { A: 32, e: -24, H: 6, bend: 10, up: [[.3, .06], [.7, .06]], lip: 'mane', lipR: .01 });
+        if (sh === 'turtle') { for (let i = 0; i < 9; i++) { const a = rad(-80 + i * 20); b.add(warp(cone(.07, .2, 8), q => { q.x *= .7; }), 'fur', [S(a) * .2, c[1] + .1 + C(a) * .1, c[2] - .12], [rad(-60), 0, -a]); } mouth(k, b, c, { A: 40, e: -18, H: 7, bend: 12, up: [[.25, .1], [.75, .1]], lip: 'mane', lipR: .012 }); } }
+    }, B);
+    for (const s of [1, -1]) if (P.claw) m.part(s > 0 ? 'armL' : 'armR', m.piv[s > 0 ? 'armL' : 'armR'], b => b.at([s * .66, .62, .42], [rad(-20), rad(s * -30), 0], () => { b.add(tube([[-s * .26, 0, -.12], [0, .02, 0]], .06, 8, 8), 'hide'); b.add(warp(sph(.2, 20, 14), q => { q.z *= 1.3; q.x *= .75; }), 'hide', [0, 0, .12]); b.add(warp(cone(.1, .32, 12), q => { q.y += q.x * 0; }), 'hide', [0, .08, .38], [rad(80), 0, 0]); b.add(warp(cone(.08, .26, 12), q => q), 'hide', [0, -.08, .34], [rad(110), 0, 0]); }), B);
+      else if (P.legs && !P.shell) m.part(s > 0 ? 'armL' : 'armR', m.piv[s > 0 ? 'armL' : 'armR'], b => leg6(b, s, P.legs - 1, P.legs, P.body[0][1], P.body[1][0] - .3, sh === 'spider' ? .9 : .5, sh === 'bee'), B);
+    if (P.wings) for (const s of [1, -1]) m.part(s > 0 ? 'wingL' : 'wingR', m.piv[s > 0 ? 'wingL' : 'wingR'], b => b.add(warp(sph(.3, 18, 12), q => { q.y = q.y * 1.4 + .3; q.z *= .1; }), 'mane2', [s * .3, 1.35, -.2], [rad(-30), rad(s * 20), rad(s * -40)]), B);
+    if (k.tips) claws(m, k, 'black', .5);
+  },
+};
+
+export const MORE = { undead, critter, bird, bug };
+export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho' };
