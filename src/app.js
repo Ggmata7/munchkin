@@ -12,7 +12,7 @@ const buzz = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); } 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 
 /* ---------------- nomes ---------------- */
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'], TIER = ['Vazio', 'Rústico', 'Forjado', 'Reforçado', 'Heroico', 'Épico', 'Mítico', 'Lendário'], TIER_AT = [0, 1, 5, 10, 15, 20, 25, 30, 31];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'], TIER = ['Vazio', 'Rústico', 'Forjado', 'Reforçado', 'Heroico', 'Épico', 'Mítico', 'Lendário'], TIER_AT = [0, 1, 2, 3, 4, 5, 6, 10, 11];
 const ITEM = {
   head: { none:'Gorro', warrior:'Elmo', wizard:'Chapéu de mago', cleric:'Mitra', thief:'Capuz', bard:'Chapéu de pena' },
   armor: { none:'Roupa de lenhador', warrior:'Armadura', wizard:'Manto arcano', cleric:'Vestes sagradas', thief:'Traje furtivo', bard:'Gibão' },
@@ -157,9 +157,11 @@ function chips() {
 function winCheck(ms = 900) { if (S.level >= maxLevel()) setTimeout(() => { if (!S.stats.t1) { S.stats.t1 = Date.now(); saveNow(); } $('#winStats').innerHTML = statsHtml(); $('#winTitle').textContent = `Nível ${maxLevel()}`; $('#winWho').textContent = displayName() ? `${displayName()} venceu o Munchkin!` : 'Você venceu o Munchkin!'; open('win'); Sfx.play('fanfare'); if (Stage.ok) { Stage.coins.rain(60); Stage.react('cheer'); } }, ms); }
 function changeLevel(d) {
   buzz(); if (d > 0 && S.level >= maxLevel()) return;
-  if (d > 0 && S.level >= killLockAt()) { const nx = S.level + 1; bump($('#lvlNum')); if (hasRace('elf')) { showTip($('#lvlPlus'), `Nível ${nx} só matando monstro. Mas o nível que o <b>Elfo</b> ganha ajudando alguém a matar também vale!`, [{ label: `Ajudei a matar: Nível ${nx}`, fn: () => { S.level = nx; Sfx.play('up'); Stage.react('level'); render(); winCheck(); } }]); return; } Sfx.play('unequip'); toast(`Nível ${nx} só matando um monstro!`); return; }
+  if (d > 0 && S.level >= killLockAt()) { const nx = S.level + 1; bump($('#lvlNum')); if (hasRace('elf')) { showTip($('#lvlPlus'), `Nível ${nx} só matando monstro. Mas o nível que o <b>Elfo</b> ganha ajudando alguém a matar também vale!`, [{ label: `Ajudei a matar: Nível ${nx}`, fn: elfHelp }]); return; } Sfx.play('unequip'); toast(`Nível ${nx} só matando um monstro!`); return; }
   const n = Math.min(maxLevel(), Math.max(1, S.level + d)); if (n === S.level) return; S.level = n; Sfx.play(d > 0 ? 'up' : 'down'); if (d > 0) Sfx.sample('level', .35); Stage.react(d > 0 ? 'level' : 'sad'); if (d > 0) levelBanner(n); floatText($('#lvlNum'), d > 0 ? '+1' : '−1', d > 0 ? '' : 'neg'); render();
 }
+// Elfo: o nível ganho ajudando a matar vale até para o último nível
+function elfHelp() { if (!hasRace('elf') || busy || S.level >= maxLevel()) return; buzz(30); S.level++; Sfx.play('up'); Sfx.sample('level', .35); Stage.react('level'); levelBanner(S.level); floatText($('#lvlNum'), '+1'); render(); winCheck(); }
 $('#lvlPlus').onclick = () => changeLevel(1); $('#lvlMinus').onclick = () => changeLevel(-1);
 $('#lvlBox').onclick = () => { buzz(8); const mx = maxLevel(); showTip($('#lvlBox'), (S.level >= mx ? `Nível ${mx}: vitória!` : S.level >= killLockAt() ? `Nível ${S.level + 1} só matando monstro.` : `Nível ${S.level} de ${mx}.`) + (S.epic ? (isEpic() ? ' Você é <b>Épico</b> do 10 ao 19.' : ' No Nível 10 você vira <b>Épico</b>.') : '')); };
 const itemLines = () => SLOT_KEYS.flatMap(k => { const s = S.slots[k]; if (!s.b || !R.slotCounts(k)) return []; return k === 'extras' ? s.list.filter(e => e.b).map((e, i) => `${esc(xName(e, s.list.indexOf(e)))} +${e.b}`) : [`${esc(slotName(k))} +${s.b}`]; });
@@ -196,7 +198,7 @@ let kind = 'race';
 function openPick(k) { kind = k; buzz(8); Sfx.play('tap'); select(null); $('#pickGrid').innerHTML = ''; renderPick(); open('pick'); $('#pick .sheet').scrollTop = 0; }
 function renderPick() {
   const race = kind === 'race', data = race ? RACES : CLASSES, sel = race ? S.races : S.classes, multi = race ? S.halfBreed : S.superMunchkin, g = $('#pickGrid'); $('#pickTitle').textContent = race ? 'Raça' : 'Classe'; $('#pickTogT').textContent = race ? 'Meio-Sangue' : 'Super Munchkin'; $('#pickTogS').textContent = race ? 'Escolha 1 ou 2 raças' : 'Escolha 1 ou 2 classes'; $('#pickTog').classList.toggle('on', multi);
-  if (!g.childElementCount) Object.entries(data).forEach(([id, d]) => { const b = el('button', 'pc', `<canvas width="330" height="385"></canvas><em>${d.exp}</em><b>${cname(d)}</b>`); b.dataset.id = id; b.onclick = () => pick(id); g.append(b); if (Stage.ok) race ? Stage.portrait(b.firstChild, { races: [id], classes: ['none'], gender: S.gender }) : Stage.portrait(b.firstChild, { races: S.races.slice(0, 1), classes: [id], gender: S.gender, slots: Object.fromEntries(['head', 'armor', 'boots', 'hand1', 'hand2'].map(k => [k, { b: 16, on: true }])) }, true); });
+  if (!g.childElementCount) Object.entries(data).forEach(([id, d]) => { const b = el('button', 'pc', `<canvas width="330" height="385"></canvas><em>${d.exp}</em><b>${cname(d)}</b>`); b.dataset.id = id; b.onclick = () => pick(id); g.append(b); if (Stage.ok) race ? Stage.portrait(b.firstChild, { races: [id], classes: ['none'], gender: S.gender }) : Stage.portrait(b.firstChild, { races: S.races.slice(0, 1), classes: [id], gender: S.gender, slots: Object.fromEntries(['head', 'armor', 'boots', 'hand1', 'hand2'].map(k => [k, { b: 4, on: true }])) }, true); });
   [...g.children].forEach(b => { const i = sel.indexOf(b.dataset.id); b.classList.toggle('sel', i >= 0); b.querySelector('u')?.remove(); if (i >= 0 && multi) b.append(el('u', '', i + 1)); });
   $('#pickInfo').innerHTML = sel.flatMap(id => data[id].b.map(([ic, t, x]) => `<div class="pw">${ico(ic)}<span><b>${t}</b>${x}</span></div>`)).join('');
 }
@@ -282,6 +284,7 @@ async function finishFlee() { if (busy) return; const bad = F.out.filter(r => r 
 $('#dcX').onclick = () => { if (rolling || busy) return; close('dice'); };
 const ACTS = {
   steal: () => [{ label: 'Descartei 1 carta: rolar', fn: openSteal }], wizCurse: () => [{ label: 'Descartei 1 carta: rolar', fn: openWiz }],
+  elfHelp: () => [{ label: S.level >= maxLevel() ? `Nível ${maxLevel()}: já venceu` : `Ajudei a matar: Nível ${S.level + 1}`, off: S.level >= maxLevel(), fn: elfHelp }],
   orcCurse: () => [{ label: S.level > 1 ? 'Perder 1 nível e ignorar' : 'No Nível 1 não dá', red: true, off: S.level <= 1, fn: orcIgnore }],
 };
 function openSteal() { buzz(); openDie('steal', 'Roubo'); res('<span class="nd">Tire 4 ou mais para roubar</span><br>Se falhar, perde 1 nível'); btns([['Rolar o dado', '', rollSteal, 'rolling-dices']]); }
@@ -353,7 +356,7 @@ function placeMon() { const p = isOpen('fight') && !isOpen('dice') && Stage.monT
 // quem ajuda: o parceiro da dupla (ou "Ajudante"), com equipamento pela força que soma
 const allyTag = el('div', 'hidden', ''); allyTag.id = 'allyTag'; $('#fight').prepend(allyTag);
 function placeAlly() { const c = S.combat, on = isOpen('fight') && c.helper > 0, t = S.myTeam, me = S.players[S.me]?.name, name = t && t.b ? (me === t.b ? t.a : t.b) : 'Ajudante';
-  Stage.setAlly?.(on ? { name, b: Math.max(0, Math.min(30, c.helper - 3)), g: [...name].reduce((h, ch) => h + ch.charCodeAt(0), 0) % 2 ? 'F' : 'M' } : null);
+  Stage.setAlly?.(on ? { name, b: Math.max(1, Math.min(10, Math.round((c.helper - 3) / 5))), g: [...name].reduce((h, ch) => h + ch.charCodeAt(0), 0) % 2 ? 'F' : 'M' } : null);
   const p = on && !isOpen('dice') && Stage.allyTop(); allyTag.classList.toggle('hidden', !p); if (!p) return; const k = name + '|' + c.helper; if (allyTag.dataset.k !== k) { allyTag.dataset.k = k; allyTag.innerHTML = `<b>${esc(name)}</b><u>+${c.helper}</u>`; }
   const f = $('#fight').getBoundingClientRect(), a = app.getBoundingClientRect(), w = allyTag.offsetWidth, h = allyTag.offsetHeight; allyTag.style.transform = `translate(${Math.round(Math.max(6, Math.min(f.width - w - 6, p.x - w / 2)))}px,${Math.round(Math.max(150, p.y - (f.top - a.top) - h))}px)`; }
 Stage.listeners.arrive = () => { Sfx.sample('impact', .45, .6); buzz(15); };

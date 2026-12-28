@@ -9,7 +9,7 @@ const solid = (pal, fn) => { const b = new Build(); fn(b); const at = new Atlas(
 export class Squire extends Hero {
   constructor(b, master) {
     super(); const t = this.tier = tierOf(b), R = roles(master.classes), cls = R.body;
-    this.set({ races: ['halfling'], classes: ['bard'], gender: master.gender === 'F' ? 'M' : 'F', slots: { armor: { b: [0, 1, 1, 5, 10, 10, 15, 15][t], on: true }, boots: { b: t > 1 ? b : 0, on: true } } });
+    this.set({ races: ['halfling'], classes: ['bard'], gender: master.gender === 'F' ? 'M' : 'F', slots: { armor: { b: [0, 1, 1, 2, 3, 3, 4, 4][t], on: true }, boots: { b: t > 1 ? b : 0, on: true } } });
     this.pack = solid({ ...palette(cls, Math.max(t, 2), master.races[0], R.mix('hireling')), saddle: '#7a4a2c' }, b => {
       const k = 1 + t * .05; b.at([0, .83, -.45], null, k, () => {
         b.add(warp(box(.62, .6, .34, .1, 5), p => { p.x *= 1 - p.y * .18; }), 'saddle'); b.add(warp(box(.64, .2, .38, .08, 4), p => { p.z -= p.y * .1; }), 'leatherD', [0, .26, -.02]); for (const x of [-.16, .16]) { b.add(box(.06, .3, .05, .015), 'leatherD', [x, .06, -.18]); b.add(box(.085, .07, .03, .012), 'gold', [x, .0, -.2]); }
