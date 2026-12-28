@@ -339,5 +339,35 @@ const floater = {
   idle(m, t, live) { if (!m.W.fly) return; m.o.position.y += (.35 + S(t * 1.7) * .08) * live; },
 };
 
-export const MORE = { undead, critter, bird, bug, plant, floater };
-export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho', plant: 'Planta', floater: 'Assombração' };
+// tentáculos: Lula-Zilla, Chupa-Cara, o Horror Indescritível, a Coisa de Nome Comprido e o Demônio de Tentáculos. Dois tentáculos da frente usam os ossos dos braços.
+const tent = (b, a, r0, y0, L, role, sucker, curl = 1, w = .11) => { const p = []; for (let i = 0; i <= 8; i++) { const u = i / 8, R = r0 + u * L * .55, y = y0 - u * y0 * .92 + (u > .7 ? (u - .7) * .6 * curl : 0); p.push([S(a + u * .5 * curl) * R, Math.max(.05, y), C(a + u * .5 * curl) * R]); } b.add(tube(p, [w, w * .85, w * .6, w * .35, .02], 40, 10), role); if (sucker) for (let i = 2; i < 8; i += 1.5) { const q = p[Math.floor(i)]; b.add(sph(w * .3, 8, 6), sucker, [q[0] * .97, q[1] - w * .4, q[2] * .97], null, [1, .5, 1]); } };
+const squid = {
+  k: 1, h: 2.2, x: 1.05, raise: 1.6, gape: .1,
+  pal: { hide: { c: ['#ff9aa8', '#e0506a', '#7a1a34'], r: .3 }, hide2: { c: '#ffd8e0', r: .35 }, mane: { c: '#6a1a34', r: .5 }, mane2: { c: '#ffc0d0', r: .4 }, bone: { c: '#fff0d8', r: .4 } },
+  piv: { head: [0, 1.4, 0], armL: [.3, .85, .25], armR: [-.3, .85, .25], jaw: [0, 1.2, .4] },
+  vars: {
+    zilla: { k: 1.3, dress: 'zilla', pal: { hide: { c: ['#7ae0d0', '#2a9a8a', '#0e4a44'], r: .3 }, hide2: { c: '#d0fff4', r: .35 }, mane: { c: '#0e3a34', r: .5 }, mane2: { c: '#a8fff0', r: .4 } } },
+    face: { k: .8, dress: 'face', pal: { hide: { c: ['#f0dcc8', '#c8a888', '#7a5a44'], r: .4 }, hide2: { c: '#ffeedd', r: .4 }, mane2: { c: '#e8a0a0', r: .4 } } },
+    horror: { k: 1.1, dress: 'eyes', pal: { hide: { c: ['#8ab86a', '#4a7a3a', '#1a3a1a'], r: .35 }, hide2: { c: '#c8e8a8', r: .4 }, mane: { c: '#1a2a14', r: .5 }, mane2: { c: '#e8ffa0', r: .4 } } },
+    thing: { dress: 'sign', pal: { hide: { c: ['#b89ae8', '#7a5ab8', '#3a2468'], r: .35 }, hide2: { c: '#e8d8ff', r: .4 }, mane: { c: '#2a1a48', r: .5 }, mane2: { c: '#ffd0f0', r: .4 }, paper: { c: '#fff8e8', r: .9 } } },
+    demon: { k: 1.15, dress: 'horns', pal: { hide: { c: ['#ff7a5a', '#d02a2a', '#5a0a14'], r: .35 }, hide2: { c: '#ffc0a0', r: .4 }, mane: { c: '#3a0a10', r: .5 }, mane2: { c: '#ffb070', r: .4 }, gemB: { c: ['#fffbd0', '#ffe14a', '#ffb01e'], r: .2, e: '#8a5a00' } } },
+  },
+  skin() { const k = new Skin(.14); k.ball([0, 1.55, -.05], [.5, .66, .48], HEAD, .12).ball([0, 1.0, .02], [.46, .32, .44], 0, .16); return [[k, 'hide']]; },
+  make(m, k, b, W) {
+    const d = W.dress, c = [0, 1.3, .1], core = k.core;
+    const B = m.part('body', [0, .8, 0], b => { for (let i = 0; i < 6; i++) { const a = rad(120 + i * 24); tent(b, a, .28, .9, 1.1, 'hide', 'mane2', i % 2 ? 1 : -1, .15); } });
+    m.part('head', m.piv.head, b => {
+      const big = d === 'eyes' ? .09 : .14; b.both(() => { const p = k.ray([c, dirOf(26, 14)], -.04); toonEye(b, p, [-4, 20], big, { lid: 24, tilt: 22, brow: 'mane', slit: .35 }); });
+      if (d === 'eyes') for (const [a, e, r] of [[0, 42, .1], [-40, 36, .07], [40, 34, .07], [12, 58, .06], [-14, 60, .06], [0, 2, .06]]) { const p = k.ray([c, dirOf(a, e)], -.03); toonEye(b, p, [-e * .6, a], r, { lid: 14, tilt: 0, brow: null, slit: .4 }); }
+      if (d === 'face') k.patch(b, 'mane2', round([0, 1.0, .02], [0, -1, .3], rad(30)), { n: 4, m: 24, wrap: true, lift: .01 }); else mouth(k, b, [0, 1.12, .1], { A: 40, e: -10, H: 8, bend: 14, up: [[.2, .1], [.35, .08], [.5, .08], [.65, .08], [.8, .1]], down: [[.3, .08], [.7, .08]], tongue: .4, lip: 'mane', lipR: .016 });
+      for (const [a, e, r] of [[60, 40, 8], [-70, 50, 7], [150, 30, 9], [200, 60, 6], [110, 70, 6]]) dot(k, b, 'hide2', [0, 1.55, -.05], dirOf(a, e), rad(r));
+      if (d === 'zilla') for (let i = 0; i < 7; i++) { const e = 80 - i * 18; const p = k.ray([[0, 1.55, -.05], dirOf(180, e)], -.02); b.add(warp(cone(.12 - i * .008, .3, 6), q => { q.x *= .35; }), 'mane2', p, [rad(90 - e) * -1 + rad(-10), 0, 0]); }
+      if (d === 'horns') b.both(() => horn(b, [[.22, 2.05, .02], [.42, 2.28, 0], [.5, 2.5, .1], [.42, 2.68, .2]], [.11, .09, .06, .008], 'bone', 2));
+      if (d === 'sign') b.at([0, 2.35, 0], [0, 0, rad(4)], () => { b.add(cyl(.03, .03, .4, 10), 'wood', [0, -.15, 0]); b.add(box(.9, .34, .05, .03), 'paper', [0, .14, 0]); for (let i = 0; i < 3; i++) b.add(box(.66 - i * .12, .03, .01, .005), 'black', [-.06 * i, .24 - i * .09, .03]); });
+    }, B);
+    for (const s of [1, -1]) m.part(s > 0 ? 'armL' : 'armR', m.piv[s > 0 ? 'armL' : 'armR'], b => tent(b, rad(s * 40), .3, .9, 1.0, 'hide', 'mane2', s, .16), B);
+  },
+};
+
+export const MORE = { undead, critter, bird, bug, plant, floater, squid };
+export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho', plant: 'Planta', floater: 'Assombração', squid: 'Tentáculos' };
