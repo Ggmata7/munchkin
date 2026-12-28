@@ -410,5 +410,107 @@ const golem = {
   },
 };
 
-export const MORE = { undead, critter, bird, bug, plant, floater, squid, golem };
-export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho', plant: 'Planta', floater: 'Assombração', squid: 'Tentáculos', golem: 'Golem' };
+// gente das cartas: o mesmo boneco (cabeça grande, roupa por cima) com chapéu, cabelo e o que leva na mão
+const P = (c, r = .85, o = {}) => ({ c, r, ...o });
+const folk = {
+  k: 1, h: 2.1, x: .95, raise: 1.7, gape: .1,
+  pal: { hide: P(['#ffd9b8', '#f0b48a', '#a8704a'], .6), hide2: P('#ffe8d4', .6), mane: P('#4a2a1a', .8), cloth1: P('#3a5a9a'), cloth2: P('#3a3a4a'), cloth3: P('#f4efe4'), nose: P('#ff3a3a', .3), glow: P('#ffe07a', .3, { e: '#ffb020' }) },
+  piv: { head: [0, 1.42, .02], armL: [.26, 1.28, 0], armR: [-.26, 1.28, 0], legL: [.12, .8, 0], legR: [-.12, .8, 0], jaw: [0, 1.5, .1] },
+  vars: {
+    leper: { k: .8, hat: 'top', beard: 'red', spots: 1, hold: 'pot', pal: { hide: P(['#e4e6b8', '#bfc488', '#7a8050'], .7), hide2: P('#a8ae6a', .8), cloth1: P('#2e8a3a'), cloth2: P('#1e5a26'), mane: P('#e0661e', .8), cloth3: P('#1e5a26') } },
+    geek: { glasses: 1, hair: 'part', shriek: 1, tie: 'pocket', pal: { cloth1: P('#f2f0e6'), cloth2: P('#7a6a4a'), mane: P('#2a1c14', .8), cloth3: P('#3a6ad8') } },
+    lawyer: { hair: 'slick', tie: 'tie', hold: 'case', grin: 1, pal: { cloth1: P('#2e3038', .7), cloth2: P('#2e3038', .7), cloth3: P('#c8202a', .5), mane: P('#1a1a1e', .4) } },
+    amazon: { fem: 1, k: 1.08, hair: 'tail', skirt: 'strips', hold: 'spear', pal: { hide: P(['#e8b088', '#c07a50', '#7a4628'], .6), cloth1: P('#b87a3a', .45, { m: .6 }), cloth2: P('#8a5228', .8), mane: P('#2a140a', .7) } },
+    salesman: { fat: 1, hair: 'comb', tie: 'tie', hold: 'case', grin: 1, pal: { cloth1: P('#c89a3a'), cloth2: P('#6a4a2a'), cloth3: P('#3a7a4a', .5), mane: P('#6a5a4a', .8) } },
+    moon: { fem: 1, hair: 'long', tiara: 1, skirt: 'long', hold: 'bow', pal: { hide: P(['#f0eaff', '#c8bce8', '#8a7aac'], .5), cloth1: P('#e8ecf8', .4, { m: .5 }), cloth2: P('#9aa4d8', .6), mane: P('#f4f6ff', .5), glow: P('#cfe0ff', .3, { e: '#6a9aff' }) } },
+    cat: { fem: 1, hair: 'bob', ears: 'cat', tail: 1, skirt: 'short', pal: { cloth1: P('#e85a8a'), cloth2: P('#3a2a3a'), mane: P('#e8862e', .8) } },
+    santa: { boot: 'black', fat: 1, hat: 'santa', beard: 'white', belt: 1, pal: { cloth1: P('#c81e26'), cloth2: P('#c81e26'), cloth3: P('#ffffff', .95), mane: P('#f4f2ee', .9) } },
+    clown: { hair: 'tufts', nose: 'red', ruff: 1, face: 'clown', grin: 1, big: 1, pal: { hide: P(['#ffffff', '#ecebf2', '#a8a6b8'], .5), cloth1: P('#f0c81e'), cloth2: P('#7a2ac8'), cloth3: P('#2ab84a'), mane: P('#ff3a2a', .8) } },
+    judge: { boot: 'black', helmet: 1, badge: 1, belt: 1, hold: 'gun', frown: 1, k: 1.08, pal: { cloth1: P('#1e2a5a', .5), cloth2: P('#1e2a5a', .5), cloth3: P('#2a8a3a', .6) } },
+    twit: { k: .85, hat: 'plume', stache: 'curl', hold: 'rapier', pal: { cloth1: P('#7a2a9a'), cloth2: P('#f0e8d8'), cloth3: P('#ffd84a', .6), mane: P('#c88a3a', .7) } },
+    goth: { boot: 'black', hair: 'knot', ears: 'point', hold: 'sword', frown: 1, k: 1.05, pal: { hide: P(['#e8e4a0', '#b8b46a', '#6a6838'], .6), cloth1: P('#1a1a22', .6), cloth2: P('#2a1a2e', .7), cloth3: P('#8a2ac8', .6), mane: P('#14101a', .5) } },
+    yahoo: { hat: 'crown', hair: 'curls', ruff: 1, chin: 1, pal: { cloth1: P('#2a3aa8', .7), cloth2: P('#f4f0e8'), cloth3: P('#f4f0e8'), mane: P('#f0d48a', .8) } },
+    gangster: { hat: 'fedora', tie: 'tie', hold: 'gun', stache: 'thin', pal: { cloth1: P('#3a3a44', .7), cloth2: P('#3a3a44', .7), cloth3: P('#e8e0d0', .6), mane: P('#1a1410', .5) } },
+    paladin: { fem: 1, fat: 1, hair: 'bun', glasses: 1, skirt: 'long', hold: 'mace', badge: 'cross', pal: { cloth1: P('#c8ced8', .35, { m: .8 }), cloth2: P('#7a4a9a'), mane: P('#c8c8cc', .8), cloth3: P('#f0b02e', .3, { m: .9 }) } },
+    medusa: { fem: 1, hair: 'snakes', skirt: 'long', slit: .22, pal: { hide: P(['#b8e8a0', '#6ab45a', '#2e6a30'], .5), cloth1: P('#e8c04a', .4, { m: .6 }), cloth2: P('#2e7a5a', .7), mane: P('#4a9a3a', .5), cloth3: P('#e8c04a', .4, { m: .6 }), glow: P('#ffe84a', .3, { e: '#ffc000' }) } },
+  },
+  skin(W) {
+    const f = W.fat ? 1 : 0, fe = W.fem ? 1 : 0, k = new Skin(.08), m = new Skin(.08), n = new Skin(.07), o = new Skin(.05);
+    k.ball([0, 1.64, .02], [.3, .29, .28], HEAD, .08).ball([0, 1.52, .07], [.23, .15, .21], HEAD, .08).limb([[0, 1.28, 0], [0, 1.45, .01]], [.075, .075], 0, .04).ball([0, 1.1, 0], [.22 + .1 * f, .22, .16 + .1 * f], 0, .08);
+    k.ball([0, 1.6, .29], W.nose === 'red' ? .001 : W.chin ? .07 : .055, HEAD, .04); if (W.chin) k.ball([0, 1.42, .16], [.13, .1, .12], HEAD, .06);
+    k.pair(s => k.ball([s * .29, 1.6, 0], [.045, .075, .05], HEAD, .03));
+    k.loose(() => k.pair(s => hand(k, [s * .41, .8, .15], .058, arm(s), [0, -.4, .9], s)));
+    m.ball([0, 1.1, 0], [.26 + .13 * f, .27, .2 + .13 * f], 0, .1); if (f) m.ball([0, .98, .06], [.33, .25, .29], 0, .12); if (fe) m.pair(s => m.ball([s * .11, 1.2, .14], .1, 0, .06));
+    m.pair(s => m.limb([[s * .24, 1.28, 0], [s * .38, 1.03, .02], [s * .41, .86, .12]], [.085, .07, .062], arm(s), .05));
+    n.ball([0, .82, 0], [.22 + .07 * f, .14, .17 + .06 * f], 0, .08); n.pair(s => n.limb([[s * .12, .8, 0], [s * .14, .46, .02], [s * .14, .15, 0]], [.1, .085, .072], leg(s), .05));
+    const sz = W.big ? 1.6 : 1; o.pair(s => { o.ball([s * .145, .14, .0], .075, leg(s), .03).ball([s * .15, .07, .07 * sz], [.085 * Math.min(sz, 1.3), .065, .14 * sz], leg(s), .04); });
+    return [[k, 'hide'], [m, 'cloth1', .04], [n, fe && W.skirt !== 'strips' && W.skirt !== 'short' ? 'cloth2' : fe ? 'hide' : 'cloth2', .04], [o, W.big ? 'nose' : W.boot || 'leatherD', .03]];
+  },
+  make(m, k, b, W) {
+    const c = [0, 1.64, .02], top = 1.93, fe = W.fem, f = W.fat ? 1 : 0;
+    const B = m.part('body', [0, .8, 0], b => {
+      const zf = .2 + .13 * f + (f ? .1 : 0);
+      if (W.tie === 'tie') { b.add(warp(box(.18, .06, .04, .01), q => { q.x *= 1 - Math.abs(q.y) * 2; }), 'cloth3', [0, 1.34, .16 + .05 * f], [rad(-30), 0, 0]); b.add(plate([[-.035, 0], [.035, 0], [.06, -.26], [0, -.32], [-.06, -.26]], .02, .008), 'cloth3', [0, 1.33, .2 + .1 * f], [rad(-14 + f * 10), 0, 0]); b.add(plate([[0, 0], [.13, -.02], [.05, -.22]], .015, .006), 'cloth3', [.03, 1.37, .19 + .05 * f], [0, 0, rad(-10)]); b.add(plate([[0, 0], [-.13, -.02], [-.05, -.22]], .015, .006), 'cloth3', [-.03, 1.37, .19 + .05 * f], [0, 0, rad(10)]); }
+      if (W.tie === 'pocket') { b.add(box(.1, .12, .02, .01), 'cloth3', [.1, 1.2, .25], [rad(-10), rad(14), 0]); for (const x of [.07, .1, .13]) b.add(cyl(.008, .008, .08, 6), x === .1 ? 'cloth3' : 'black', [x, 1.28, .25]); }
+      if (W.belt) { b.add(warp(tor(.29 + .12 * f, .04, 36, 8), q => { q.z *= .74 + .14 * f; q.z += q.z > 0 ? .05 * f : 0; }), 'black', [0, .9 + .04 * f, .0]); b.add(box(.12, .09, .03, .015), 'gold', [0, .9 + .04 * f, .23 + .2 * f]); }
+      if (W.badge) { if (W.badge === 'cross') { b.add(box(.06, .2, .02, .008), 'cloth3', [0, 1.14, .26 + .15 * f]); b.add(box(.16, .06, .02, .008), 'cloth3', [0, 1.18, .26 + .15 * f]); } else { b.add(warp(plate(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = i % 2 ? .035 : .07; return [S(a) * r, C(a) * r]; }), .02, .006), q => q), 'gold', [.12, 1.2, .25], [rad(-8), rad(18), 0]); for (const s of [1, -1]) b.add(warp(sph(.13, 16, 10), q => { q.y *= .6; }), s > 0 ? 'gold' : 'cloth3', [s * .3, 1.33, 0]); } }
+      if (W.ruff) b.add(warp(tor(.17, .07, 40, 10), q => { const a = Math.atan2(q.x, q.z); q.y *= 1 + .5 * S(a * 9); }), 'cloth3', [0, 1.33, .02]);
+      if (fe && W.skirt === 'long') b.add(lathe([[.22 + .07 * f, .95], [.29 + .08 * f, .7], [.36 + .06 * f, .35], [.42, .08], [.38, .06], [.3, .34], [.24, .68], [.18, .92]], 40), 'cloth2');
+      if (fe && W.skirt === 'short') b.add(lathe([[.23, .92], [.3, .72], [.33, .6], [.29, .6], [.24, .78], [.19, .9]], 36), 'cloth2');
+      if (fe && W.skirt === 'strips') for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; b.add(box(.1, .26, .025, .01), i % 2 ? 'cloth2' : 'cloth1', [S(a) * .23, .74, C(a) * .19], [rad(8) * C(a), a, rad(-8) * S(a)]); }
+      if (fe && W.skirt) b.add(warp(tor(.22, .035, 32, 8), q => { q.z *= .8; }), 'cloth1', [0, .92, 0]);
+      if (W.tail) b.add(tube([[0, .86, -.16], [0, .7, -.4], [.12, .9, -.6], [.1, 1.2, -.62]], [.04, .035, .03, .022], 30, 8), 'mane');
+    });
+    // rosto: olhos, boca, cabelo, chapéu
+    m.part('head', m.piv.head, b => {
+      b.both(() => { const p = k.ray([c, dirOf(19, 6)], -.03); toonEye(b, p, [-4, 14], .072, { lid: W.frown ? 34 : 14, tilt: W.frown ? 22 : 6, slit: W.slit || .5, brow: W.helmet ? null : 'mane', skin: 'hide', browH: .26 }); });
+      if (W.face === 'clown') { b.both(() => dot(k, b, 'cloth2', c, dirOf(19, 18), rad(7), { lift: .006 })); k.patch(b, 'nose', (u, v) => { const x = v * 2 - 1; return [c, dirOf(x * 40, -16 + 6 * x * x + (1 - 2 * u) * 10)]; }, { n: 3, m: 20, lift: .003, crease: 70 }); }
+      if (!W.beard) mouth(k, b, c, W.shriek ? { A: 26, e: -20, H: 12, bend: 4, up: [[.42, .06], [.58, .06]], tongue: .5, lip: 'mane', lipR: .01 } : W.grin ? { A: 34, e: -16, H: 6, bend: 16, up: [[.3, .045], [.42, .045], [.58, .045], [.7, .045]], lip: 'mane', lipR: .01 } : { A: 22, e: -18, H: 3, bend: W.frown ? -10 : 10, lip: 'mane', lipR: .01 });
+      if (W.nose === 'red') b.add(sph(.085, 18, 14), 'nose', [0, 1.6, .33]);
+      if (W.spots) for (const [a, e, r] of [[-30, 30, 5], [36, 40, 4], [10, 50, 3], [-48, -2, 4], [52, 8, 3]]) dot(k, b, 'hide2', c, dirOf(a, e), rad(r), { lift: .006 });
+      if (W.glasses) { b.both(() => { const p = k.ray([c, dirOf(19, 6)], .03); b.at(p, [0, rad(12), 0], () => b.add(tor(.085, .012, 24, 6), 'black', null, [PI / 2, 0, 0])); }); b.add(cyl(.01, .01, .1, 6), 'black', [0, 1.66, .31], [0, 0, PI / 2]); if (W.shriek) b.add(box(.04, .05, .03, .01), 'white', [0, 1.66, .31]); }
+      if (W.ears === 'cat') b.both(() => b.add(warp(cone(.09, .2, 12), q => { q.z *= .5; }), 'mane', [.17, 1.92, -.02], [rad(-8), 0, rad(-22)]));
+      if (W.ears === 'point') b.both(() => b.add(warp(cone(.045, .2, 10), q => { q.z *= .5; }), 'hide', [.32, 1.66, -.02], [0, 0, rad(-70)]));
+      if (W.stache) b.both(() => b.add(tube(W.stache === 'curl' ? [[0, 1.55, .3], [.08, 1.54, .29], [.15, 1.57, .25], [.16, 1.61, .23]] : [[0, 1.555, .3], [.07, 1.55, .29], [.11, 1.54, .27]], W.stache === 'curl' ? [.02, .022, .016, .008] : [.012, .012, .006], 16, 6), 'mane'));
+      if (W.stache === 'curl') b.add(cone(.04, .12, 10), 'mane', [0, 1.38, .22], [PI + rad(-20), 0, 0]);
+      if (W.beard) { b.add(warp(sph(.27, 24, 16), q => { q.y *= q.y < 0 ? 1.4 : .5; q.z *= .62; }), 'mane', [0, 1.46, .17]); b.both(() => b.add(warp(sph(.09, 16, 10), q => { q.x *= 1.4; q.y *= .6; }), 'mane', [.08, 1.55, .3], [0, 0, rad(-14)])); }
+      // cabelo: casca sobre o crânio com a franja na frente
+      const cap = (role, front = 38, back = -10, lift = .02, side = 4) => k.patch(b, role, (u, v) => { const a = (v * 2 - 1) * 180, ca = C(rad(a)), e0 = ca > 0 ? side + (front - side) * ca ** 3 : side + (back - side) * ca * ca; return [c, dirOf(a, e0 + u * (90 - e0))]; }, { n: 8, m: 40, wrap: true, lift, crease: 40 });
+      const h = W.hair; if (h && h !== 'snakes' && h !== 'tufts') cap('mane', h === 'part' ? 30 : h === 'comb' ? 60 : h === 'slick' ? 46 : 36, h === 'long' || h === 'tail' || h === 'bob' ? -40 : -6, h === 'curls' ? .04 : .02, h === 'comb' ? 30 : 8);
+      if (h === 'comb') for (let i = 0; i < 4; i++) b.add(tube([[.22, 1.84 - i * .02, .1 - i * .06], [0, 1.95, .08 - i * .06], [-.2, 1.86 - i * .02, .06 - i * .06]], .008, 12, 5), 'mane');
+      if (h === 'long') { b.add(warp(lathe([[.26, 1.86], [.31, 1.5], [.33, 1.05], [.28, 1.0], [.27, 1.5], [.22, 1.85]], 40, -PI * .62, PI * 1.24), q => { q.z = q.z * .9 - .06; }), 'mane', [0, 0, 0], [0, PI, 0]); }
+      if (h === 'bob') b.add(warp(lathe([[.3, 1.82], [.335, 1.6], [.32, 1.42], [.28, 1.44], [.3, 1.6], [.27, 1.8]], 40, -PI * .6, PI * 1.2), q => { q.z -= .02; }), 'mane', [0, 0, 0], [0, PI, 0]);
+      if (h === 'tail') { b.add(sph(.08, 14, 10), 'mane', [0, 1.82, -.27]); b.add(tube([[0, 1.82, -.3], [0, 1.6, -.42], [0, 1.25, -.36], [0, 1.05, -.3]], [.07, .075, .055, .02], 24, 10), 'mane'); }
+      if (h === 'bun') { b.add(sph(.13, 18, 14), 'mane', [0, 1.88, -.2]); b.add(tor(.11, .015, 18, 6), 'cloth2', [0, 1.84, -.17], [rad(50), 0, 0]); }
+      if (h === 'knot') { b.add(sph(.09, 14, 10), 'mane', [0, 1.98, -.06]); b.add(tube([[0, 2.0, -.08], [0, 1.95, -.3], [0, 1.6, -.4], [0, 1.3, -.36]], [.05, .05, .04, .015], 24, 8), 'mane'); }
+      if (h === 'curls') b.both(() => { for (const [y, z] of [[1.6, -.06], [1.44, -.04], [1.3, -.02]]) b.add(sph(.08, 12, 10), 'mane', [.3, y, z]); });
+      if (h === 'tufts') b.both(() => { for (const [y, z] of [[1.78, -.02], [1.68, -.12], [1.86, -.14]]) b.add(sph(.11, 14, 10), 'mane', [.3, y, z]); });
+      if (h === 'snakes') for (let i = 0; i < 11; i++) { const a = rad(-150 + i * 30), e = i % 2 ? 50 : 26, d = dirOf(a / rad(1), e), p = [c[0] + d[0] * .27, c[1] + d[1] * .27, c[2] + d[2] * .27], q = [p[0] + d[0] * .22, p[1] + d[1] * .22 + .14, p[2] + d[2] * .22], r = [q[0] + d[0] * .1, q[1] + .02, q[2] + d[2] * .1 + .06]; b.add(tube([p, q, r], [.045, .036, .028], 18, 8), 'mane'); b.add(warp(sph(.045, 12, 8), w => { w.z *= 1.5; }), 'mane', r, [0, Math.atan2(d[0], d[2]) * .3, 0]); b.add(sph(.011, 6, 4), 'black', [r[0] + .025, r[1] + .02, r[2] + .03]); b.add(sph(.011, 6, 4), 'black', [r[0] - .025, r[1] + .02, r[2] + .03]); }
+      // chapéus
+      const hat = W.hat; if (hat === 'top') { b.at([0, top - .04, 0], [rad(-6), 0, rad(8)], () => { b.add(cyl(.34, .34, .03, 32, .01), 'cloth1'); b.add(cyl(.2, .22, .34, 30, .02), 'cloth1', [0, .18, 0]); b.add(cyl(.225, .225, .07, 30, .01), 'black', [0, .06, 0]); b.add(box(.1, .09, .03, .01), 'gold', [0, .06, .22]); b.add(box(.05, .045, .04, .006), 'cloth1', [0, .06, .225]); }); }
+      if (hat === 'santa') { b.add(warp(tor(.27, .06, 32, 10), q => { q.z *= .95; }), 'cloth3', [0, top - .08, .0], [rad(-8), 0, 0]); b.add(tube([[0, top - .06, 0], [0, top + .14, -.04], [-.06, top + .26, -.16], [-.18, top + .18, -.3]], [.26, .18, .1, .03], 24, 20), 'cloth1'); b.add(sph(.08, 14, 10), 'cloth3', [-.2, top + .15, -.32]); }
+      if (hat === 'plume') { b.at([0, top - .06, 0], [rad(-8), 0, rad(-10)], () => { b.add(warp(cyl(.46, .46, .02, 36, .01), q => { if (q.x > .1) q.y += (q.x - .1) * .5; }), 'cloth1'); b.add(cyl(.2, .23, .14, 28, .03), 'cloth1', [0, .08, 0]); b.add(cyl(.235, .235, .04, 28, .01), 'cloth3', [0, .03, 0]); b.add(warp(plate([[0, 0], ['q', .2, .1, .12, .55], ['q', .02, .3, 0, 0]], .02, .008), q => { q.z += q.y * q.y * .2; }), 'cloth3', [.16, .08, -.06], [0, rad(-20), rad(-30)]); }); }
+      if (hat === 'crown') crown(b, { R: .2, y: top - .04, h: .14, n: 5, tilt: rad(-6) });
+      if (hat === 'fedora') b.at([0, top - .05, 0], [rad(-6), 0, rad(6)], () => { b.add(warp(cyl(.42, .42, .02, 36, .01), q => { q.y += Math.abs(q.x) > .25 ? (Math.abs(q.x) - .25) * .3 : 0; q.y -= q.z > .2 ? (q.z - .2) * .3 : 0; }), 'cloth1'); b.add(warp(cyl(.21, .24, .2, 28, .04), q => { if (q.y > .05) q.x *= 1 - Math.max(0, -q.z) * 0; q.y -= Math.abs(q.x) < .06 && q.y > .08 ? .04 : 0; }), 'cloth1', [0, .1, 0]); b.add(cyl(.245, .245, .05, 28, .01), 'black', [0, .04, 0]); });
+      if (W.tiara) { b.add(warp(tor(.26, .014, 32, 6), q => { q.z *= .95; }), 'cloth1', [0, 1.84, .02], [rad(-18), 0, 0]); b.add(warp(tor(.08, .02, 20, 6, PI * 1.3), q => q), 'glow', [0, 1.94, .26], [0, 0, PI * .85]); }
+      if (W.helmet) { b.add(warp(sph(.33, 28, 18), q => { q.y = q.y < 0 ? q.y * .1 : q.y * 1.05; }), 'cloth1', [0, 1.66, .0]); b.add(warp(box(.5, .1, .1, .04), q => { q.z += -q.x * q.x * 1.4; }), 'black', [0, 1.68, .27]); b.add(box(.1, .2, .1, .03), 'gold', [0, 1.95, .1]); b.both(() => b.add(cyl(.09, .09, .06, 18), 'gold', [.31, 1.66, 0], [0, 0, PI / 2])); }
+    }, B);
+    m.part('jaw', m.piv.jaw, null, m.J.head);
+    // o que leva na mão direita
+    const hold = W.hold; m.part('armR', m.piv.armR, b => b.at([-.42, .78, .2], [rad(20), 0, rad(8)], () => {
+      if (hold === 'case') { b.add(box(.36, .26, .09, .02), 'leatherD', [0, -.18, 0]); b.add(tor(.05, .013, 14, 6, PI), 'black', [0, -.04, 0], [PI / 2, 0, 0]); b.add(box(.04, .03, .1, .006), 'gold', [.12, -.07, 0]); b.add(box(.04, .03, .1, .006), 'gold', [-.12, -.07, 0]); }
+      if (hold === 'spear') { b.add(cyl(.022, .022, 2.0, 10), 'wood', [0, .3, 0]); b.add(warp(cone(.055, .26, 10), q => { q.z *= .35; }), 'gold', [0, 1.42, 0]); b.add(tor(.03, .012, 12, 6), 'gold', [0, 1.28, 0], [PI / 2, 0, 0]); }
+      if (hold === 'rapier') { b.add(cyl(.025, .025, .12, 10), 'leatherD'); b.add(warp(tor(.07, .01, 18, 6, PI), q => q), 'gold', [0, .04, .0], [0, PI / 2, 0]); b.add(cyl(.006, .012, .9, 8), 'steel', [0, .52, 0]); }
+      if (hold === 'sword') { b.add(cyl(.03, .03, .2, 10), 'leatherD'); b.add(box(.26, .04, .05, .015), 'steelD', [0, .1, 0]); b.add(warp(plate([[-.05, .12], [.05, .12], ['q', .14, .5, .02, .9], ['q', -.02, .55, -.05, .12]], .02, .01), q => q), 'cloth3'); }
+      if (hold === 'mace') { b.add(cyl(.028, .028, .6, 10), 'woodD', [0, .2, 0]); b.add(sph(.1, 16, 12), 'steel', [0, .55, 0]); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(cone(.03, .1, 8), 'steel', [S(a) * .1, .55, C(a) * .1], [C(a) * PI / 2, 0, -S(a) * PI / 2]); } }
+      if (hold === 'gun') { b.add(box(.06, .14, .05, .015), 'woodD', [0, -.02, -.02], [rad(-20), 0, 0]); b.add(box(.07, .08, .4, .02), 'steelD', [0, .06, .14]); b.add(cyl(.018, .018, .3, 10), 'black', [0, .07, .46], [PI / 2, 0, 0]); if (W.hat === 'fedora') b.add(cyl(.09, .09, .05, 20), 'black', [0, -.02, .16], [0, 0, PI / 2]); }
+      if (hold === 'pot') { b.add(lathe([[.0, -.24], [.13, -.22], [.17, -.12], [.15, 0], [.12, .01], [.12, .0]], 24), 'black', [0, -.02, 0]); b.add(warp(sph(.12, 16, 10), q => { q.y *= .4; }), 'gold', [0, .0, 0]); b.add(tor(.13, .01, 18, 6, PI), 'black', [0, .02, 0], [PI / 2, 0, 0]); }
+      if (hold === 'bow') { b.add(warp(tor(.5, .02, 30, 6, PI * .9), q => q), 'cloth1', [.0, .2, -.02], [0, PI / 2, PI / 2 + PI * .05]); b.add(cyl(.004, .004, .98, 4), 'white', [0, .2, -.02]); }
+    }), B);
+  },
+};
+
+// a pele só muda com o corpo (gordo, mulher, saia, sapato de palhaço, queixo): o resto é roupa por cima
+for (const W of Object.values(folk.vars)) W.shape = [W.fat && 'gordo', W.fem && 'mulher', W.fem && W.skirt, W.big && 'palhaço', W.chin && 'queixo', W.boot].filter(Boolean).join('-') || undefined;
+export const MORE = { undead, critter, bird, bug, plant, floater, squid, golem, folk };
+export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho', plant: 'Planta', floater: 'Assombração', squid: 'Tentáculos', golem: 'Golem', folk: 'Gente' };
