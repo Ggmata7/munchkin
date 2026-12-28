@@ -1,6 +1,6 @@
 // Monstros do combate, no mesmo estilo dos heróis e das montarias: quanto mais forte, maior e mais assustador.
 import * as THREE from 'three'; import { Skin, spine, smax } from './sdf.js'; import { Beast, forge, fan, round, dot, dirOf, batWing, toonEye, mouth } from './beast.js';
-import { box, sph, cyl, cone, tor, lathe, gem, plate, tube, warp, sheet, mirror, TAU, PI, rad } from './geo.js'; import { crown, gemSet, EMBLEM } from './parts.js';
+import { box, sph, cyl, cone, tor, lathe, gem, plate, tube, warp, sheet, mirror, TAU, PI, rad } from './geo.js'; import { crown, gemSet, EMBLEM } from './parts.js'; import { MORE, MORE_NAMES } from './monsters2.js';
 const S = Math.sin, C = Math.cos, BONES = ['body', 'head', 'tail', 'armL', 'armR', 'legL', 'legR', 'jaw', 'wingL', 'wingR'], HEAD = 1, TAIL = 2, JAW = 7, arm = s => s > 0 ? 3 : 4, leg = s => s > 0 ? 5 : 6;
 const GOLD = { c: '#f0b02e', m: .9, r: .3 }, STEEL = { c: '#aeb9ca', m: .85, r: .34 }, base = { white: { c: '#fff8ea', r: .4 }, black: { c: '#15101c', r: .25 }, lips: { c: ['#7a1630', '#4a0c22', '#2c0716'], r: .5 }, blush: { c: '#f0607a', r: .45 }, bone: { c: '#f3e4c0', r: .5 }, gold: GOLD, goldD: { c: '#b8791c', m: .9, r: .4 }, steel: STEEL, steelD: { c: '#59616f', m: .8, r: .42 }, leather: { c: '#8a5530', r: .7 }, leatherD: { c: '#5c3420', r: .75 }, wood: { c: '#94602f', r: .8 }, woodD: { c: '#5f3a1e', r: .85 }, gemA: { c: ['#ffd0d8', '#ff3b5c', '#a80f3a'], r: .12, e: '#3a0410' }, gemB: { c: ['#ffe9a0', '#ffc02e', '#f08a14'], r: .2, e: '#5a3200' } };
 // mão com dedos grossos: base c, raio r, direção dos dedos d
@@ -10,6 +10,7 @@ const claws = (m, k, role = 'bone', w = 1) => { const b = m.nails, up = new THRE
 const horn = (b, pts, rs, role, rings = 0) => { b.add(tube(pts, rs, 26, 14), role); for (let i = 0; i < rings; i++) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'), u = .18 + i * .2, p = c.getPointAt(u), q = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.getTangentAt(u))), R = rs[0] + (rs.at(-1) - rs[0]) * u; b.add(tor(R * 1.04, .016, 20, 8), 'gold', p.toArray(), [q.x, q.y, q.z]); } };
 const lens = (sp, s, a0, a1, w) => (u, v) => sp(s + (u - .5) * w * Math.sqrt(Math.max(0, 1 - (v * 2 - 1) ** 2)), rad(a0 + (a1 - a0) * v)); // listra que afina nas pontas
 
+export { hand, foot, claws, horn, lens, BONES, HEAD, TAIL, JAW, arm, leg };
 const KIND = {
   slime: {
     k: 1, h: 1.35, pal: { hide: { c: ['#a8f27a', '#55cc45', '#1e8a48'], r: .2 }, hide2: { c: '#c6f7a0', r: .18 }, mane: { c: '#1f7a3e', r: .3 } }, piv: { head: [0, .6, 0] },
@@ -95,18 +96,19 @@ const KIND = {
       m.part('tail', m.piv.tail, b => b.add(plate([[-.03, -.06], [-.19, .08], [0, .4], [.19, .08], [.03, -.06]], .07, .022), 'mane2', [1.23, .46, -.52], [rad(24), rad(-30), 0]), B); },
   },
 };
-export const NAMES = { slime: 'Gosma', shroom: 'Cogumelo', goblin: 'Goblin', ogre: 'Ogro', yeti: 'Yeti', rex: 'Rex', demon: 'Demônio', dragon: 'Dragão' }, RANKS = ['', 'Feroz', 'Colossal'];
+Object.assign(KIND, MORE);
+export const NAMES = { slime: 'Gosma', shroom: 'Cogumelo', goblin: 'Goblin', ogre: 'Ogro', yeti: 'Yeti', rex: 'Rex', demon: 'Demônio', dragon: 'Dragão', ...MORE_NAMES }, RANKS = ['', 'Feroz', 'Colossal'];
 // sem carta, o bicho sai do nível impresso (1 a 20); com carta, da família dela. Reforços (Ancestral, Enfurecido…) deixam maior, não trocam o bicho.
 const LINE = [[3, 'slime'], [5, 'shroom'], [7, 'goblin'], [10, 'ogre'], [13, 'yeti'], [16, 'rex'], [19, 'demon'], [1e9, 'dragon']];
 const byLevel = l => LINE.find(x => l < x[0])[1];
 export const lookKind = o => o.f && KIND[o.f] ? o.f : byLevel(o.lvl || 1);
-export const MONSTERS = Object.keys(KIND); export const FORMS = MONSTERS.map(k => ['m-' + k, KIND[k].skin]);
+export const MONSTERS = Object.keys(KIND); export const FORMS = MONSTERS.map(k => ['m-' + k, () => KIND[k].skin({})]);
 const hop = (t, a, b) => t < a || t > b ? 0 : S((t - a) / (b - a) * PI), ease = u => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);
 export class Monster extends Beast {
   static async make(o) { return new Monster(lookKind(o), o); }
   constructor(kind, look = {}) {
-    const K = KIND[kind], W = K.vars?.[look.v] || {}; super({ ...base, ...K.pal, ...W.pal }, BONES); this.kind = kind; this.key = look.card || "lvl:" + kind; this.label = look.name || NAMES[kind]; this.vk = W.k || 1; this.t = Math.random() * 9; this.sh = forge('m-' + kind, K.skin); this.piv = { body: [0, .5, 0], head: [0, 1, 0], tail: [0, .6, -.3], armL: [.4, 1, 0], armR: [-.4, 1, 0], legL: [.2, .4, 0], legR: [-.2, .4, 0], jaw: [0, 1, 0], wingL: [0, 1, 0], wingR: [0, 1, 0], ...K.piv };
-    K.make(this, this.sh.k, this.gear); for (const n of BONES) if (!this.J[n]) this.part(n, this.piv[n], null, n === 'body' || n.startsWith('leg') ? null : n === 'jaw' && this.J.head ? this.J.head : this.J.body); this.wear(this.sh.k, this.sh.geos); const o = this.o = new THREE.Group(); o.add(...this.root.children); this.root.add(o); this.size = K.k; this.tall = K.h; this.x = K.x || .92; this.grow = 1; this.root.scale.setScalar(.01); this.rise = 0;
+    const K = KIND[kind], W = K.vars?.[look.v] || {}; super({ ...base, ...K.pal, ...W.pal }, BONES); this.kind = kind; this.key = look.card || "lvl:" + kind; this.label = look.name || NAMES[kind]; this.vk = W.k || 1; this.t = Math.random() * 9; this.W = W; this.sh = forge('m-' + kind + (W.shape ? ':' + W.shape : ''), () => K.skin(W)); this.piv = { body: [0, .5, 0], head: [0, 1, 0], tail: [0, .6, -.3], armL: [.4, 1, 0], armR: [-.4, 1, 0], legL: [.2, .4, 0], legR: [-.2, .4, 0], jaw: [0, 1, 0], wingL: [0, 1, 0], wingR: [0, 1, 0], ...K.piv };
+    K.make(this, this.sh.k, this.gear, W); for (const n of BONES) if (!this.J[n]) this.part(n, this.piv[n], null, n === 'body' || n.startsWith('leg') ? null : n === 'jaw' && this.J.head ? this.J.head : this.J.body); this.wear(this.sh.k, this.sh.geos); const o = this.o = new THREE.Group(); o.add(...this.root.children); this.root.add(o); this.size = K.k; this.tall = K.h; this.x = K.x || .92; this.grow = 1; this.root.scale.setScalar(.01); this.rise = 0;
   }
   // dentro da mesma espécie, quanto mais forte, maior; o último terço é Feroz e o topo é Colossal (só nome e tamanho, as regras não mudam)
   // o nível impresso dá o tamanho dentro da família; reforço de +5 já é Feroz, de +10 Colossal (só nome e tamanho, as contas não mudam)
@@ -120,6 +122,6 @@ export class Monster extends Beast {
     z('tail').y = S(t * 1.7) * .16 * live; const w = S(t * 2.4) * .12 * live + up * .3 - dn * .2; z('wingL').y = -w; z('wingR').y = w;
     const sq = soft ? S(t * 3.2) * .035 * live + up * .22 - dn * .3 - h * .22 - f * .72 : 0; o.scale.set(1 - sq * .5, 1 + sq, 1 - sq * .5); o.position.set(0, soft ? up * .22 : Math.sin(f * PI) * .15, soft ? dn * .3 : dn * .22 - f * .35); o.rotation.x = soft ? 0 : -f * 1.5 - h * .06; if (!soft) o.position.y += f * .22;
     if (this.rise < 1 && !this.out) { this.rise = Math.min(1, this.rise + dt / .8); const r = this.rise, e = 1 - (1 - r) ** 3, back = S(r * PI) * .1; o.position.y -= (1 - e) * this.tall * 1.05 - back * this.tall * .3; o.rotation.z = S(r * 26) * .05 * (1 - r); } // entrada: sobe do chão sacudindo
-    const s = this.root.scale.x, k = this.out ? 0 : this.grow; this.root.scale.setScalar(this.rise < 1 && !this.out ? k * (.75 + .25 * this.rise) : Math.max(.001, s + (k - s) * Math.min(1, dt * 9)));
+    const s = this.root.scale.x, k = this.out ? 0 : this.grow; this.root.scale.setScalar(this.rise < 1 && !this.out ? k * (.75 + .25 * this.rise) : Math.max(.001, s + (k - s) * Math.min(1, dt * 9))); KIND[this.kind].idle?.(this, t, live, a);
   }
 }
