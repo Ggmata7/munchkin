@@ -1,5 +1,5 @@
 // Montarias: cavalo de guerra, dragão (Mago) e pantera (Ladrão), com arreios que evoluem por grau.
-import * as THREE from 'three'; import { palette } from './gear.js';
+import * as THREE from 'three'; import { clone } from 'three/addons/utils/SkeletonUtils.js'; import { palette } from './gear.js';
 import { Build, box, sph, dome, cyl, cone, tor, ring, lathe, gem, plate, tube, warp, wrap, sheet, TAU, PI, rad } from './geo.js';
 import { plume, wing, crown, gemSet, EMBLEM } from './parts.js'; import { Skin, spine } from './sdf.js'; import { Beast, forge, fan, batWing } from './beast.js';
 const S = Math.sin, C = Math.cos;
@@ -54,6 +54,8 @@ export class Mount extends Beast {
     const sh = this.sh = forge(k, SHAPE[k]); this.k = sh.k; this.sp = SP[k]; this[k](cls, t); this.wear(sh.k, sh.geos); const s = [0, .92, .95, .98, 1, 1.03, 1.06, 1.1][t]; this.root.scale.setScalar(s); this.scale = s;
   }
   legs(fn, xs, zs, y) { legs4(xs, zs, (x, z, j, f, s) => this.part('leg' + (j - 4), [x, y, z], b => fn(b, x, z, f, s))); }
+  // cópia para a miniatura: esqueleto próprio, malha e material divididos com o original
+  twin() { const root = clone(this.root), m = Object.create(Mount.prototype); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(this.scale); let sk; root.traverse(o => { if (o.isSkinnedMesh) sk = o.skeleton; }); return Object.assign(m, { root, sh: this.sh, J: Object.fromEntries(this.names.map((n, i) => [n, sk.bones[i]])), free() { const s = new Set(); root.traverse(o => o.skeleton && s.add(o.skeleton)); s.forEach(q => q.dispose()); } }); }
   // pontos da cabeça, para enquadrar a miniatura
   headPts() { const g = this.sh.geos[0].attributes, P = []; for (let i = 0; i < g.position.count; i += 3) { let w = 0; for (let j = 0; j < 4; j++) if (g.skinIndex.getComponent(i, j) === 2) w = g.skinWeight.getComponent(i, j); if (w > .6) P.push(new THREE.Vector3().fromBufferAttribute(g.position, i).applyMatrix4(this.root.matrixWorld)); } return P; }
   strapAt(b, role, s, r, lift, a0 = 0, a1 = 360) { const n = 28; return this.k.core.strap(b, role, Array.from({ length: n + 1 }, (_, i) => this.sp(s, rad(a0 + (a1 - a0) * i / n))), r, lift); }

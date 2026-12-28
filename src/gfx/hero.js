@@ -1,7 +1,7 @@
 // O herói: corpo com esqueleto, cabeça da raça, itens por slot e animação.
 import * as THREE from 'three'; import { Lib } from './lib.js'; import { Atlas, heroMaterial, COLS, ROWS } from './atlas.js';
 import { buildItem, bodyPal, bodySet, tierOf, shieldAt } from './gear.js'; import { buildHead } from './heads.js'; import { roles } from './classes.js';
-import { warp } from './geo.js';
+import { warp } from './geo.js'; import { take, give } from './shelf.js';
 const S = Math.sin, C = Math.cos, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), I4 = new THREE.Matrix4();
 export { roles };
 // corpo feminino: cintura, ombros e braços mais finos, quadril e busto suaves
@@ -23,8 +23,8 @@ const dressed = {}; const dress = (n, F, t) => { const g0 = F ? fem(n) : Lib.geo
   return g; })() : g0; };
 
 export class Item { // um equipamento com a própria paleta (também usado nas miniaturas)
-  constructor(slot, cls, t, race, two, mix) { const d = buildItem(slot, cls, t, race, two, mix); this.hide = d.hide; this.parts = d.parts; this.at = new Atlas().paint(d.pal); this.mat = heroMaterial(this.at); this.t = t; }
-  dispose() { this.parts.forEach(p => p.geo.dispose()); this.at.dispose(); this.mat.dispose(); }
+  constructor(slot, cls, t, race, two, mix) { this.kit = take(['peça', slot, cls, t, race, !!two, mix || ''].join(), () => buildItem(slot, cls, t, race, two, mix), d => d.parts.map(p => p.geo)); const d = this.kit.v; this.hide = d.hide; this.parts = d.parts; this.at = new Atlas().paint(d.pal); this.mat = heroMaterial(this.at); this.t = t; }
+  dispose() { give(this.kit); this.at.dispose(); this.mat.dispose(); }
 }
 // onde o Bardo carrega a arma da outra classe: [posição, giro, escala, osso]
 const SLING = {
@@ -82,8 +82,8 @@ export class Hero {
     this.bodySetName = set; if (this.headD) this.paintBody();
   }
   setHead(races, g, hide) {
-    if (this.headO) { this.headO.traverse(o => o.geometry && o.geometry.dispose()); this.headO.removeFromParent(); }
-    const d = buildHead(races, g, hide), G = new THREE.Group(); this.headD = d; this.headAt.paint(d.pal); G.add(mesh(d.face, this.headMat)); if (d.hair) G.add(mesh(d.hair, this.headMat));
+    if (this.headO) { give(this.headKit); this.headO.removeFromParent(); }
+    const kit = this.headKit = take(['cabeça', races, g, hide.hair, hide.flat, hide.mask, hide.brim, hide.chin, hide.fall].join(), () => buildHead(races, g, hide), d => [d.face, d.hair, d.eyes, d.browL, d.browR]), d = kit.v, G = new THREE.Group(); this.headD = d; this.headAt.paint(d.pal); G.add(mesh(d.face, this.headMat)); if (d.hair) G.add(mesh(d.hair, this.headMat));
     const piv = (geo, y, x = 0) => { const q = new THREE.Group(); q.position.set(x, y, .42); const m = mesh(geo, this.headMat); m.castShadow = false; m.position.set(-x, -y, -.42); q.add(m); G.add(q); return q; };
     this.eyes = piv(d.eyes, 1.605); this.brL = piv(d.browL, 1.74, .2); this.brR = piv(d.browR, 1.74, -.2); this.headO = this.mount('head', G);
     this.scaler.scale.set(...d.scale); this.headK = d.headScale; this.paintBody();
@@ -128,7 +128,7 @@ export class Hero {
     const cosA = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))), el = a.clone().addScaledVector(dir, l1 * cosA).addScaledVector(pl, l1 * Math.sqrt(1 - cosA * cosA)); this.aim(U, b.clone().sub(a), el.clone().sub(a)); U.updateWorldMatrix(false, true); b.setFromMatrixPosition(L.matrixWorld); c.setFromMatrixPosition(W.matrixWorld); this.aim(L, c.clone().sub(b), a.clone().addScaledVector(dir, d).sub(b)); L.updateWorldMatrix(false, true);
   }
   aim(bone, from, to) { const q = new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize()), pw = bone.parent.getWorldQuaternion(new THREE.Quaternion()), w = bone.getWorldQuaternion(new THREE.Quaternion()); bone.quaternion.copy(pw.invert().multiply(q.multiply(w))); }
-  dispose() { for (const k in this.slots) this.clear(k); this.headO?.traverse(o => o.geometry && o.geometry.dispose()); this.skeleton.dispose(); this.steed?.dispose(); this.bodyAt.dispose(); this.headAt.dispose(); this.bodyMat.dispose(); this.headMat.dispose(); this.mx.stopAllAction(); }
+  dispose() { for (const k in this.slots) this.clear(k); if (this.headKit) give(this.headKit); this.skeleton.dispose(); this.steed?.dispose(); this.bodyAt.dispose(); this.headAt.dispose(); this.bodyMat.dispose(); this.headMat.dispose(); this.mx.stopAllAction(); }
 }
 const PI2 = Math.PI * 2, eq = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
 export const HOLD = { none: eq(0, 0, 0) };

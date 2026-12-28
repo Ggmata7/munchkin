@@ -1,6 +1,6 @@
 // O palco: cenário, luz, câmera, herói, montaria, seguidor, monstro, dado e miniaturas. Um único WebGL para o app todo.
 import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Lib, grab } from './lib.js'; import { GL } from './gl.js'; import { Hero, Item, roles } from './hero.js'; import { Mount, mountKind, FORMS as STEEDS } from './mounts.js'; import { warm } from './beast.js'; import { tierOf } from './gear.js'; import { RIM, AO } from './atlas.js'; import { Contact } from './ao.js'; import { Pace, RATE, LIMITS } from './pace.js'; import { FX, classAttack, monsterAttack, monsterDeath, monsterAmbient, CLASS_C, MON_C } from './fx.js';
+import { Lib, grab } from './lib.js'; import { GL } from './gl.js'; import { Hero, Item, roles } from './hero.js'; import { Mount, mountKind, FORMS as STEEDS } from './mounts.js'; import { warm } from './beast.js'; import { tierOf } from './gear.js'; import { RIM, AO } from './atlas.js'; import { Contact } from './ao.js'; import { Pace, RATE, SLEEP, LIMITS } from './pace.js'; import { FX, classAttack, monsterAttack, monsterDeath, monsterAmbient, CLASS_C, MON_C } from './fx.js';
 import { Squire, Tray, Coins, trinket, throne, winCrown } from './props.js'; import { Monster, monsterFor, FORMS, NAMES, RANKS } from './monster.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wait = ms => new Promise(r => setTimeout(r, ms));
 const FLOOR = -.28, FOV = 30, DIR = V(0, 1.65, 12).normalize(), AIR = 1.15; // AIR: folga em volta do herói na tela principal
@@ -11,7 +11,12 @@ const tex = async n => { const b = globalThis.__BIN?.[n], url = b ? 'data:image/
    Nuvens passam atrás do castelo, estrelas piscam, janelas do castelo tremem, tochas e velas queimam, a lava do vulcão corre. */
 const px = (x, y) => `vec2(${(x / 1296).toFixed(4)},${(1 - y / 2160).toFixed(4)})`; // pixel da imagem 1296x2160 -> uv
 const SKY = [405, 520, 895, 945], TORCH = [[158, 517], [1138, 517]], CANDLE = [[80, 900], [30, 940], [65, 955], [400, 1050], [352, 1085], [390, 1102], [1270, 902], [1223, 942], [1271, 955]];
-const LIVE_BG = `uniform sampler2D A,B,C,D,S,N0,N1; uniform float k,f,t,live,q,th,fk; uniform vec3 tint,Lp,Lc,Fp[3]; varying vec4 w4;
+const STONE = `float hitBy(vec3 n, vec3 p, vec3 l, float soft){ l-=p; float d=dot(l,l); return (max(0.,dot(n,l)*inversesqrt(d))*.85+.15)/(1.+d*soft); }
+void stone(vec4 r, vec2 u, out vec3 n, out vec3 P){ n=vec3(r.rg*2.-1.,0.); n.z=sqrt(max(0.,1.-dot(n.xy,n.xy))); P=normalize(vec3((u*2.-1.)*vec2(.254685,.424475),-1.))*(6.+16.*r.b); }`;
+// feito uma vez, ao abrir: quanto de cada chama (duas tochas e as velas) chega a cada pedra, guardado junto do relevo
+const FLAME_LIT = `uniform sampler2D N; uniform vec3 Fp[3]; uniform float vela; varying vec2 u; ${STONE}
+void main(){ vec4 r=vec4(texture2D(N,u).rgb,0.); if(r.b<.985){ vec3 n, P; stone(r,u,n,P); r.a=(hitBy(n,P,Fp[0],.9)+hitBy(n,P,Fp[1],.9)+hitBy(n,P,Fp[2],2.5)*vela)*.5; } gl_FragColor=r; }`;
+const LIVE_BG = `uniform sampler2D A,B,C,D,S,N0,N1; uniform float k,f,t,live,q,th,fk; uniform vec3 tint,Lp,Lc; varying vec4 w4;
 float h1(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float n2(vec2 p){ vec2 i=floor(p), u=fract(p); u=u*u*(3.-2.*u); return mix(mix(h1(i),h1(i+vec2(1,0)),u.x),mix(h1(i+vec2(0,1)),h1(i+1.),u.x),u.y); }
 float fb(vec2 p){ return n2(p)*.5+n2(p*2.03+3.1)*.3+n2(p*4.1+7.7)*.2; }
@@ -20,34 +25,32 @@ vec2 flame(vec2 u, vec2 b, float wid, float hgt, float s){ vec2 p=(u-b)/vec2(wid
   float w=n2(vec2(y*3.-t*7.+s, t*1.3+s))-.5; p.x+=w*.5*max(0.,y)+sin(t*11.+s)*.03*y; float top=1.+.18*sin(t*13.+s*3.)+.12*n2(vec2(t*5.,s));
   float r=y<0.?length(vec2(p.x*1.25,y*1.6)):abs(p.x)/(.62*sqrt(max(0.,1.-y/top))*(1.-.25*y)+.001); float core=y<top?1.-smoothstep(.55,1.,r):0.;
   float g=exp(-(p.x*p.x*.22+(y-.3)*(y-.3)*.18)*2.2)*smoothstep(-1.5,-.5,y)*smoothstep(2.5,1.3,y)*smoothstep(3.5,2.,abs(p.x)); return vec2(core,g); } // o brilho termina antes da borda da conta: sem quadrado em volta da chama
-vec3 fire(vec2 u, vec2 b, float wid, float hgt, float s, vec3 c, float glow){ vec2 F=flame(u,b,wid,hgt,s); float y=clamp((u.y-b.y)/hgt,0.,1.); vec3 col=mix(vec3(1.,.86,.48),vec3(1.,.32,.04),smoothstep(.15,.95,y)); col=mix(vec3(1.,.97,.8),col,smoothstep(0.,.35,F.x<.9?1.:y*2.));
+vec3 fire(vec2 u, vec2 b, float wid, float hgt, float s, vec3 c, float glow){ vec2 q0=(u-b)/vec2(wid,hgt); if(q0.y<-1.5||q0.y>2.5||abs(q0.x)>3.5) return c; vec2 F=flame(u,b,wid,hgt,s); float y=clamp((u.y-b.y)/hgt,0.,1.); vec3 col=mix(vec3(1.,.86,.48),vec3(1.,.32,.04),smoothstep(.15,.95,y)); col=mix(vec3(1.,.97,.8),col,smoothstep(0.,.35,F.x<.9?1.:y*2.));
   float fl=.82+.18*sin(t*9.+s)+.1*n2(vec2(t*6.,s)); return mix(c,col*1.15,F.x*.95)+vec3(1.,.45,.12)*F.y*glow*fl; }
 // luz de verdade no cenário: cada pedra sabe para onde está virada e a que distância fica (tools/relief.py)
-float hitBy(vec3 n, vec3 p, vec3 l, float soft){ l-=p; float d=dot(l,l); return (max(0.,dot(n,l)*inversesqrt(d))*.85+.15)/(1.+d*soft); }
+${STONE}
 void main(){ vec2 u=clamp(w4.xy/w4.w*.5+.5,.001,.999); vec3 a=k<1.?texture2D(A,u).rgb:vec3(0.), b=k>0.?texture2D(B,u).rgb:vec3(0.);
   vec2 w0=${px(SKY[0], SKY[3])}, w1=${px(SKY[2], SKY[1])}; vec2 wu=(u-w0)/(w1-w0); bool inW=wu.x>0.&&wu.x<1.&&wu.y>0.&&wu.y<1.;
-  if(inW&&live>0.){ vec4 m=texture2D(S,wu);
+  if(k<1.&&inW&&live>0.){ vec4 m=texture2D(S,wu);
     // salão: duas camadas de nuvem em velocidades diferentes, atrás do castelo
-    if(k<1.){ float c1=fb(vec2(wu.x*2.1+t*.022,wu.y*8.5)), c2=fb(vec2(wu.x*3.4-t*.012+5.,wu.y*12.+2.)); float band=smoothstep(.35,.6,wu.y)*smoothstep(1.,.85,wu.y);
-      float cl=(smoothstep(.56,.74,c1)*.75+smoothstep(.6,.76,c2)*.45)*band*m.r; vec3 cc=mix(vec3(.42,.26,.33),vec3(.62,.42,.42),smoothstep(.4,.9,c1)); a=mix(a,cc,min(.7,cl));
-      float tw=h1(floor(wu*vec2(49.,42.5))); a*=1.+m.a*(sin(t*(1.6+tw*2.5)+tw*40.)*.5+.15)*.9;
-      float wl=h1(floor(wu*vec2(70.,60.))); a=mix(a,a*vec3(1.08,.92,.7)*(.8+.35*n2(vec2(t*(2.+wl*4.),wl*9.))),m.b);
-      vec2 mc=vec2(.261,.878)-wu; a+=vec3(.12,.1,.16)*exp(-dot(mc*vec2(1.,1.15),mc*vec2(1.,1.15))*55.)*(.5+.5*sin(t*.7))*m.r; }
-    // arena: a lava pulsa e escorre, a fumaça do vulcão sobe
+    float band=smoothstep(.35,.6,wu.y)*smoothstep(1.,.85,wu.y); if(band*m.r>0.){ float c1=fb(vec2(wu.x*2.1+t*.022,wu.y*8.5)), c2=fb(vec2(wu.x*3.4-t*.012+5.,wu.y*12.+2.));
+      float cl=(smoothstep(.56,.74,c1)*.75+smoothstep(.6,.76,c2)*.45)*band*m.r; vec3 cc=mix(vec3(.42,.26,.33),vec3(.62,.42,.42),smoothstep(.4,.9,c1)); a=mix(a,cc,min(.7,cl)); }
+      if(m.a>0.){ float tw=h1(floor(wu*vec2(49.,42.5))); a*=1.+m.a*(sin(t*(1.6+tw*2.5)+tw*40.)*.5+.15)*.9; }
+      if(m.b>0.){ float wl=h1(floor(wu*vec2(70.,60.))); a=mix(a,a*vec3(1.08,.92,.7)*(.8+.35*n2(vec2(t*(2.+wl*4.),wl*9.))),m.b); }
+      vec2 mc=vec2(.261,.878)-wu; a+=vec3(.12,.1,.16)*exp(-dot(mc*vec2(1.,1.15),mc*vec2(1.,1.15))*55.)*(.5+.5*sin(t*.7))*m.r;
   }
   // arena: a paisagem da janela muda com o monstro (tools/arenas.py); cada uma tem o seu movimento
   if(k>0.){ vec2 vp=vec2(u.x*1296.-380.,(1.-u.y)*2160.-480.), wn=vec2(vp.x/540.,1.-vp.y/480.); if(wn.x>0.&&wn.x<1.&&wn.y>0.&&wn.y<1.){ vec4 W=texture2D(C,wn); if(q>0.) W=mix(W,texture2D(D,wn),q); b=mix(b,W.rgb,W.a); } float iw=step(40.,vp.x)*step(vp.x,496.)*step(56.,vp.y)*step(vp.y,446.);
     if(live>0.&&iw>0.){ vec2 wv=vp/vec2(540.,480.);
-      if(th<.5){ float lv=smoothstep(.1,.28,b.g)*smoothstep(.45,.8,b.r)*step(b.b,b.g*1.3); float fl=n2(vec2(wv.x*26.,-wv.y*14.+t*1.6))*.6+n2(vec2(wv.x*60.,-wv.y*40.+t*3.))*.4; b=mix(b,b*(.75+fl*.75)+vec3(.35,.1,0.)*fl*fl,lv);
-        float sm=smoothstep(.38,.05,wv.y)*smoothstep(.62,.35,abs(wv.x-.58+(.2-wv.y)*.4)/.25)*(1.-lv); b=mix(b,b*.85+vec3(.04,.03,.04),sm*smoothstep(.45,.7,fb(vec2(wv.x*5.-t*.05,-wv.y*4.-t*.25)))*.6); }
+      if(th<.5){ float lv=smoothstep(.1,.28,b.g)*smoothstep(.45,.8,b.r)*step(b.b,b.g*1.3); if(lv>0.){ float fl=n2(vec2(wv.x*26.,-wv.y*14.+t*1.6))*.6+n2(vec2(wv.x*60.,-wv.y*40.+t*3.))*.4; b=mix(b,b*(.75+fl*.75)+vec3(.35,.1,0.)*fl*fl,lv); }
+        float sm=smoothstep(.38,.05,wv.y)*smoothstep(.62,.35,abs(wv.x-.58+(.2-wv.y)*.4)/.25)*(1.-lv); if(sm>0.) b=mix(b,b*.85+vec3(.04,.03,.04),sm*smoothstep(.45,.7,fb(vec2(wv.x*5.-t*.05,-wv.y*4.-t*.25)))*.6); }
       else if(th<1.5){ float fg=fb(vec2(wv.x*3.-t*.04,wv.y*6.))*smoothstep(.55,.8,wv.y); b+=vec3(.05,.09,.07)*fg*1.3; float gm=smoothstep(.05,.2,b.g-b.r)*smoothstep(.25,.5,b.g)*step(.7,wv.y); b*=1.+gm*.35*sin(t*1.8+vp.x*.08); }
       else if(th<2.5){ float d=length((vp-vec2(270.,375.))/vec2(70.,60.)); float fl=.82+.22*n2(vec2(t*7.,1.))+.1*sin(t*13.); b*=mix(1.,fl,smoothstep(1.6,.2,d)); }
       else if(th<3.5){ float x=vp.x; for(int i=0;i<2;i++){ float fi=float(i); float y0=115.+fi*30.+18.*sin(x*.011+t*.35+fi*2.)+8.*sin(x*.03-t*.6); float r=exp(-pow((vp.y-y0)/(16.+fi*6.),2.))*(.55+.45*sin(x*.025-t*(.9+fi*.4)+fi*3.)); b+=mix(vec3(.08,.4,.28),vec3(.3,.18,.5),fi)*r*.3*smoothstep(80.,140.,x)*smoothstep(460.,400.,x); } }
       else { float wf=step(208.,vp.x)*step(vp.x,334.)*step(150.,vp.y)*step(vp.y,402.); float st=n2(vec2(vp.x*.22,vp.y*.035-t*2.6))*.7+n2(vec2(vp.x*.5,vp.y*.08-t*4.))*.3; b=mix(b,b*(.8+.45*st),wf*.85); float mi=exp(-pow(length((vp-vec2(270.,402.))/vec2(120.,26.)),2.)); b+=vec3(.12)*mi*(.6+.4*sin(t*1.3)); } } }
   b=mix(vec3(dot(b,vec3(.3,.5,.2))),b,.86)*tint; vec3 c=k<=0.?a:mix(a,b,k); vec2 p=u-vec2(.5,.62); c*=(1.-.5*dot(p,p))*f;
-  vec3 rl=k<.5?texture2D(N0,u).rgb:texture2D(N1,u).rgb; if(rl.b<.985){ vec3 n=vec3(rl.rg*2.-1.,0.); n.z=sqrt(max(0.,1.-dot(n.xy,n.xy))); vec3 P=normalize(vec3((u*2.-1.)*vec2(.254685,.424475),-1.))*(6.+16.*rl.b);
-    float g=hitBy(n,P,Fp[0],.9)+hitBy(n,P,Fp[1],.9)+hitBy(n,P,Fp[2],2.5)*(1.-k); c*=1.+g*fk*vec3(1.,.72,.45); // tochas e velas tremem nas pedras em volta
-    if(Lc.r+Lc.g+Lc.b>.002) c+=(c+.015)*Lc*hitBy(n,P,Lp,.55); } // clarão dos golpes
+  vec4 rl=k<.5?texture2D(N0,u):texture2D(N1,u); c*=1.+rl.a*2.*fk*vec3(1.,.72,.45); // tochas e velas tremem nas pedras em volta (quanto cada pedra recebe já vem pronto de FLAME_LIT)
+  if(Lc.r+Lc.g+Lc.b>.002&&rl.b<.985){ vec3 n, P; stone(rl,u,n,P); c+=(c+.015)*Lc*hitBy(n,P,Lp,.55); } // clarão dos golpes
   if(live>0.){ ${TORCH.map(([x, y], i) => `c=fire(u,${px(x, y)},.0215,.047,${(i * 3.7 + 1).toFixed(2)},c,.55);`).join(' ')}
 if(k<.5){ ${CANDLE.map(([x, y], i) => `c=fire(u,${px(x, y - 2)},.0042,.012,${(i * 2.3 + 9).toFixed(2)},c,.28);`).join(' ')} } }
   gl_FragColor=linearToOutputTexel(vec4(c,1.)); gl_FragColor.rgb+=(h1(gl_FragCoord.xy)-.5)/255.; }`; // o grão de meio tom tira as faixas dos degradês
@@ -75,17 +78,24 @@ export const Stage = {
     this.backdrop(hall, arena, win, sky, n0, n1); this.lights(); this.air(low); this.world = new THREE.Group(); s.add(this.world); this.hero = new Hero(); this.world.add(this.hero.root); this.coins = new Coins(s); this.fx = new FX(s, low); this.contact = low ? null : new Contact(); s.matrixWorldAutoUpdate = false; this.tray = new Tray(this.env); this.fade = 0; this.dim = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float a;void main(){gl_FragColor=vec4(.035,.02,.07,a);}' })); this.dim.frustumCulled = false;
     this.pulse = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 72), new THREE.MeshBasicMaterial({ color: '#ffd66b', transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); this.pulse.rotation.x = -Math.PI / 2; this.pulse.position.y = .02; this.pulse.visible = false; s.add(this.pulse);
     this.rays = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, a: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){p=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p; uniform float t,a; void main(){ float r=length(p), g=atan(p.y,p.x); float s=smoothstep(-.12,.12,sin(g*9.+t)); gl_FragColor=vec4(vec3(1.,.66,.22)*(s*.34+.22)*a*smoothstep(1.,.08,r),1.); }' })); this.rays.position.set(0, 1.35, -1.6); this.rays.visible = false; s.add(this.rays);
+    // porteiro: primeiro da fila, liga o recorte depois que a tela foi limpa (o que fica atrás do painel não é pintado)
+    const gate = this.gate = new THREE.Mesh(new THREE.PlaneGeometry(.001, .001), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); gate.renderOrder = -9; gate.frustumCulled = false; gate.onBeforeRender = () => { if (gate.on) r.setScissorTest(true); }; s.add(gate); r.shadowMap.autoUpdate = false; this.fresh = 4;
     this.resize(); this.drag(canvas); this.ok = true; GL.step = 'primeiros quadros'; this.loop();
   },
   /* cenário pintado em alta qualidade e projetado no chão e na parede: a câmera se move e a profundidade acompanha */
   backdrop(hall, arena, win, sky, n0, n1) {
-    const c = new THREE.PerspectiveCamera(46, 1200 / 2000, .1, 100); c.position.set(0, 2.6, 12); c.lookAt(0, .95, 0); c.updateMatrixWorld(true); const M = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
-    const m = this.bg = new THREE.ShaderMaterial({ uniforms: { A: { value: hall }, B: { value: arena }, C: { value: win }, D: { value: win }, N0: { value: n0 }, N1: { value: n1 }, fk: { value: 0 }, Lp: { value: V() }, Lc: { value: new THREE.Color(0, 0, 0) }, Fp: { value: [V(-2.75, 4.2, -2.5), V(2.75, 4.2, -2.5), V(-1.72, 1.25, -2.4)].map(p => p.applyMatrix4(c.matrixWorldInverse)) }, q: { value: 0 }, th: { value: 0 }, tint: { value: new THREE.Vector3(.74, .7, .86) }, S: { value: sky }, k: { value: 0 }, M: { value: M }, f: { value: 1 }, t: { value: 0 }, live: { value: 1 } }, side: THREE.DoubleSide, depthWrite: true,
+    const c = new THREE.PerspectiveCamera(46, 1200 / 2000, .1, 100); c.position.set(0, 2.6, 12); c.lookAt(0, .95, 0); c.updateMatrixWorld(true);
+    const Fp = [V(-2.75, 4.2, -2.5), V(2.75, 4.2, -2.5), V(-1.72, 1.25, -2.4)].map(p => p.applyMatrix4(c.matrixWorldInverse)); [n0, n1] = [n0, n1].map((n, i) => this.bake(n, Fp, 1 - i)); const M = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+    const m = this.bg = new THREE.ShaderMaterial({ uniforms: { A: { value: hall }, B: { value: arena }, C: { value: win }, D: { value: win }, N0: { value: n0 }, N1: { value: n1 }, fk: { value: 0 }, Lp: { value: V() }, Lc: { value: new THREE.Color(0, 0, 0) }, q: { value: 0 }, th: { value: 0 }, tint: { value: new THREE.Vector3(.74, .7, .86) }, S: { value: sky }, k: { value: 0 }, M: { value: M }, f: { value: 1 }, t: { value: 0 }, live: { value: 1 } }, side: THREE.DoubleSide, depthWrite: true,
       vertexShader: 'uniform mat4 M; varying vec4 w4; void main(){ vec4 w=modelMatrix*vec4(position,1.); w4=M*w; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: LIVE_BG });
     const wall = (u, v) => { const o = V(u * 2 - 1, v * 2 - 1, .5).unproject(c).sub(c.position).normalize(); return c.position.clone().addScaledVector(o, (-4.4 - c.position.z) / o.z); }; this.pane = { a: wall(SKY[0] / 1296, 1 - SKY[3] / 2160), b: wall(SKY[2] / 1296, 1 - SKY[1] / 2160) };
-    const add = (g, p, r) => { const o = new THREE.Mesh(g, m); o.position.set(...p); if (r) o.rotation.set(...r); o.renderOrder = -1; this.scene.add(o); return o; };
+    const add = (g, p, r) => { const o = new THREE.Mesh(g, m); o.position.set(...p); if (r) o.rotation.set(...r); o.renderOrder = 1; this.scene.add(o); return o; };
     add(new THREE.PlaneGeometry(40, 24), [0, FLOOR, 4], [-Math.PI / 2, 0, 0]); add(new THREE.PlaneGeometry(40, 30), [0, 8, -4.4]); add(new THREE.PlaneGeometry(24, 30), [-5, 8, 0], [0, Math.PI / 2, 0]); add(new THREE.PlaneGeometry(24, 30), [5, 8, 0], [0, -Math.PI / 2, 0]);
     const sh = new THREE.ShadowMaterial({ opacity: .5, color: '#12051c' }); sh.onBeforeCompile = q => { q.uniforms.tAO = AO.map; q.uniforms.uAO = AO.s; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + AO.glsl).replace(/gl_FragColor = vec4\( color, opacity \* \( 1\.0 - getShadowMask\(\) \) \);/, 'float cA = contact(); gl_FragColor = vec4( color, 1.0 - (1.0 - opacity * (1.0 - getShadowMask())) * mix(1.0, cA * cA, 0.8) );'); }; const d = this.shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(1.62, 48), sh); d.rotation.x = -Math.PI / 2; d.position.y = .002; d.receiveShadow = true; this.scene.add(d); this.eye = c.matrixWorldInverse.clone();
+  },
+  bake(N, Fp, vela) {
+    const { width: w, height: h } = N.image, to = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: false }), m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { N: { value: N }, Fp: { value: Fp }, vela: { value: vela } }, vertexShader: 'varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: FLAME_LIT }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
+    q.frustumCulled = false; this.r.setRenderTarget(to); this.r.render(q, this.cam); this.r.setRenderTarget(null); q.geometry.dispose(); m.dispose(); N.dispose(); return to.texture;
   },
   lights() {
     const k = this.key = new THREE.DirectionalLight('#fff0d8', 2.7); k.position.set(2.6, 6, 5); k.castShadow = true; k.shadow.mapSize.setScalar(GL.low ? 1024 : 2048); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2, near: 1, far: 16 }); k.shadow.normalBias = .03; k.shadow.radius = GL.low ? 3 : 5.5; this.scene.add(k);
@@ -127,7 +137,7 @@ export const Stage = {
     const h = this.hero, mt = cfg.slots.mount, hi = cfg.slots.hireling, ch = h.set(cfg);
     const R = roles(cfg.classes), mk = mt.b > 0 && mt.on ? [R.mount, R.mix('mount'), tierOf(mt.b), cfg.races[0], !!mt.walk].join() : ''; if (mk !== (this.mk || '')) { this.mk = mk; h.ride(mk ? new Mount(R.mount, tierOf(mt.b), cfg.races[0], R.mix('mount')) : null, !!mt.walk); }
     const hk = hi.b > 0 && hi.on ? [tierOf(hi.b), R.key, cfg.races[0], cfg.gender].join() : ''; if (hk !== (this.hk || '')) { this.hk = hk; if (this.squire) { this.squire.root.removeFromParent(); this.squire.dispose(); this.squire = null; } if (hk) { this.squire = new Squire(hi.b, cfg); this.world.add(this.squire.root); } }
-    this.hs = h.riding ? .75 : h.walking ? .86 : 1; h.root.scale.setScalar(this.hs); this.measure(); this.again = .5; if (!h.busy) h.idle(); return ch;
+    this.fresh = 4; this.hs = h.riding ? .75 : h.walking ? .86 : 1; h.root.scale.setScalar(this.hs); this.measure(); this.again = .5; if (!h.busy) h.idle(); return ch;
   },
   measure() { const h = this.hero; h.update(0); h.root.updateMatrixWorld(true); const b = new THREE.Box3(); h.bones.head.traverse(o => { if (o.isMesh) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); this.topY = b.max.y; this.headOff = b.max.y - h.bones.head.getWorldPosition(V()).y; this.tall = Math.max(2.9, Math.min(3.9, this.topY + .2));
     // largura real com o que está nas mãos e na cabeça: a câmera recua até tudo caber entre as caixas
@@ -198,7 +208,8 @@ export const Stage = {
     if (k === 'extras') { const m = trinket(t); g.add(m); free = m.userData.free; o.yaw = -.35; }
     else if (k === 'armor') { const h = new Hero(); h.set({ ...cfg, slots: { armor: cfg.slots.armor } }); h.idle(); h.update(.2); h.headO.visible = false; g.add(h.root); free = () => h.dispose(); h.update(0); o.box = new THREE.Box3(V(-.78, .28, -.4), V(.78, 1.42, .4)); o.yaw = -.3; }
     else if (k === 'boots') { const h = new Hero(); h.set({ ...cfg, slots: { armor: cfg.slots.armor, boots: { b: s0(t), on: true } } }); h.idle(); h.update(.2); h.headO.visible = false; g.add(h.root); free = () => h.dispose(); h.update(0); h.body.forEach((m, i) => { m.visible = i > 2; }); h.slots.armor?.objs.forEach(o => { o.visible = false; }); o.box = new THREE.Box3(V(-.5, -.02, -.3), V(.5, .52, .4)); o.yaw = -.5; o.pitch = .25; }
-    else if (k === 'mount') { const m = new Mount(cls, t, race, mix); m.root.rotation.y = 0; g.add(m.root); m.update(.1); free = () => m.dispose(); o.box = null; o.part = m.J.head; o.pts = () => m.headPts(); o.yaw = -.7; o.pad = 1.12; }
+    else if (k === 'mount') { // a montaria do herói já está pronta: a miniatura usa uma cópia que divide a mesma malha
+      const id = [cls, mix, t, race].join(), own = this.mk?.startsWith(id + ',') && this.hero.steed, m = own ? own.twin() : new Mount(cls, t, race, mix); g.add(m.root); if (!own) { m.update(.1); free = () => m.dispose(); } else free = () => m.free(); o.box = null; o.part = m.J.head; o.pts = () => m.headPts(); o.yaw = -.7; o.pad = 1.12; }
     else if (k === 'hireling') { const q = new Squire(cfg.slots.hireling.b, cfg); q.update(.2); g.add(q.root); q.update(0); free = () => q.dispose(); o.yaw = .5; o.box = new THREE.Box3(V(-.62, .55, -.4), V(.62, 1.95, .4)); }
     else { const it = new Item(k, cls, t, race, two, mix); it.parts.forEach((p, i) => { const m = new THREE.Mesh(p.geo, it.mat); if (i && p.bone.startsWith('sling')) { m.rotation.z = 1.45; m.position.set(cls === 'bard' && mix === 'warrior' ? .5 : .1, .1, -.22); m.scale.setScalar(.8); } g.add(m); }); free = () => it.dispose(); if (k === 'hand1' || (k === 'hand2' && cls === 'thief')) { o.roll = cls === 'bard' ? -.75 : -.7; o.yaw = cls === 'bard' ? 0 : .35; o.pitch = 0; } if (k === 'hand2' && cls !== 'thief') { o.yaw = -.4; o.pitch = .05; } }
     return { g, free, ...o };
@@ -217,7 +228,7 @@ export const Stage = {
     let m; try { m = make(); } catch (e) { console.error(e); return; } const piv = new THREE.Group(), roll = new THREE.Group(); roll.add(m.g); piv.add(roll); this.ts.add(piv); m.g.rotation.y = 0; roll.rotation.z = m.roll || 0; piv.rotation.y = m.yaw; piv.updateMatrixWorld(true);
     const asp = W / H; let { c, hh, d } = m.box ? this.fitBox(m, asp) : this.fitMesh(m, asp); this.tc.aspect = asp; this.tc.position.set(c.x, c.y + Math.sin(m.pitch) * d, c.z + Math.cos(m.pitch) * d); this.tc.lookAt(c); this.tc.updateProjectionMatrix();
     r.setRenderTarget(null); r.setViewport(0, 0, W / pr, H / pr); r.setScissor(0, 0, W / pr, H / pr); r.setScissorTest(true); r.setClearColor(0, 0); r.clear(); const ao = AO.s.value.z; AO.s.value.z = 0; r.render(this.ts, this.tc); AO.s.value.z = ao;
-    const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(r.domElement, 0, r.domElement.height - H, W, H, 0, 0, W, H); r.setScissorTest(false); this.ts.remove(piv); m.free(); cv.classList.add('ready');
+    const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(r.domElement, 0, r.domElement.height - H, W, H, 0, 0, W, H); r.setScissorTest(false); this.ts.remove(piv); this.pin(); m.free(); cv.classList.add('ready');
   },
   /* ---------- toque: arrastar gira, tocar cutuca ---------- */
   drag(el) {
@@ -229,8 +240,9 @@ export const Stage = {
   /* ---------- quadro ---------- */
   // quantos quadros por segundo a cena merece agora (pace.js)
   rate() { const p = this.pace, idle = performance.now() - p.touch; if (this.held && idle < 400 || Math.abs(this.spinV) > .25) return p.fast ? RATE.drag : RATE.live; if (this.paused && !this.host) return RATE.sheet;
-    const on = this.held || this.host || this.glory || this.turn || this.next || this.thumbs.length || this.fx.busy > 14 || this.coins.l.length || this.lunge || this.flee || this.forging || this.boost || this.curse || this.hitA || this.shake || this.ringT !== undefined || this.push || this.gone || (this.mon && (this.mon.rise < 1 || this.mon.dead)) || this.hero.busy || this.hero.hold || this.thNext != null || this.mix > 0 && this.mix < 1 || Math.abs(this.dist - (this.goalD ?? this.dist)) > .03;
-    return on || idle < 5000 ? RATE.live : idle > 120000 ? RATE.sleep : RATE.rest; },
+    return this.lively() || idle < SLEEP ? RATE.live : RATE.sleep; },
+  // acontece algo na cena, além do herói respirando?
+  lively() { return this.held || this.host || this.glory || this.turn || this.next || this.thumbs.length || this.fx.busy > 14 || this.coins.l.length || this.lunge || this.flee || this.forging || this.boost || this.curse || this.hitA || this.shake || this.ringT !== undefined || this.push || this.gone || (this.mon && (this.mon.rise < 1 || this.mon.dead)) || this.hero.busy || this.hero.hold || this.thNext != null || this.mix > 0 && this.mix < 1 || Math.abs(this.dist - (this.goalD ?? this.dist)) > .03 || this.hero.pops.length || this.fresh > 0 || Math.abs(this.spinV) > .02 || Math.abs(this.yaw) > .004; },
   loop() { if (!this.ok || this.raf || document.hidden) return; const f = now => { this.raf = 0; if (document.hidden || this.manual) return; this.raf = requestAnimationFrame(f); const ms = this.pace.due(now, this.rate()); if (!ms) return; if (this.pace.learn(ms)) this.resize(); if (this.lost) return; try { this.frame(Math.min(ms / 1000, .05)); this.bad = 0; if (this.good === 20) this.fx.prime(this.r, this.scene, this.cam); if (this.good > 60 && !this.warmed && !this.thumbs.length) this.warmed = warm([...FORMS, ...STEEDS], 4); if (++this.good === 300) GL.step = 'jogando'; else if (this.good === 1800) GL.steady(); } catch (e) { this.bad = (this.bad || 0) + 1; if (this.bad === 1) console.error(e); if (this.bad === 60) this.listeners.fail?.(e); } }; this.raf = requestAnimationFrame(f); },
   tick(dt) {
     const h = this.hero, C = this.mode === 'combat'; if (this.pend) { const p = this.pend; this.pend = null; this.update(p); }
@@ -257,13 +269,19 @@ export const Stage = {
     this.dimA = damp(this.dimA || 0, this.host ? .72 : 0, 9, dt); if (this.host) this.tray.update(dt);
   },
   frame(dt) {
-    if (!this.ok) return; const r = this.r, { w, h } = this.area; r.info.reset(); if (this.thumbs.length) { this.drawThumb(this.thumbs.shift()); if (this.thumbs.length > 3) this.drawThumb(this.thumbs.shift()); }
+    if (!this.ok) return; const r = this.r, { w, h } = this.area; r.info.reset(); const T = this.thumbs, i = this.next ? T.findIndex(q => !q.key.startsWith('mount')) : 0; /* no meio do giro a montaria nova ainda não existe: a miniatura espera por ela */ if (T.length && i >= 0) { const t = performance.now(); this.drawThumb(T.splice(i, 1)[0]); if (this.thumbs.length > 3 && performance.now() - t < 4) this.drawThumb(this.thumbs.shift()); }
     const sl = this.slowT > 0; this.slowT = (this.slowT || 0) - dt; this.tick(sl ? dt * .12 : dt); this.scene.updateMatrixWorld(); const cut = Math.max(0, h - Math.min(h, this.area.floor ?? h)); // faixa coberta por painel opaco: ninguém vê, ninguém desenha
-    if (this.contact) { const T = [this.world, this.shadowDisc]; if (this.thr?.visible) T.push(this.thr, this.crw); this.contact.draw(r, T, this.cam, r.domElement.width, r.domElement.height, cut * this.pr); if (!this.proved) { this.proved = true; const p = this.hero.root.position.clone().setY(1.2).project(this.cam); if (!this.contact.sane(r, { x: p.x * .5 + .5, y: p.y * .5 + .5 })) { this.contact.dispose(); this.contact = null; } } }
-    r.setViewport(0, 0, w, h); r.setScissor(0, cut, w, h - cut); r.setScissorTest(cut > 0); r.setClearColor('#0b0714', 1); r.clear(); r.render(this.scene, this.cam);
+    // só respirando, a sombra e o contato se revezam: um por quadro (a 60 por segundo não se nota, e o aparelho esfria)
+    if (this.fresh > 0) this.fresh--; const calm = !this.lively(); this.turnOf = (this.turnOf || 0) ^ 1; r.shadowMap.needsUpdate = !calm || !this.turnOf;
+    if (this.contact && (!calm || this.turnOf)) { const T = [this.world, this.shadowDisc]; if (this.thr?.visible) T.push(this.thr, this.crw); this.contact.draw(r, T, this.cam, r.domElement.width, r.domElement.height, cut * this.pr); if (!this.proved) { this.proved = true; const p = this.hero.root.position.clone().setY(1.2).project(this.cam); if (!this.contact.sane(r, { x: p.x * .5 + .5, y: p.y * .5 + .5 })) { this.contact.dispose(); this.contact = null; } } }
+    // a tela é aberta uma vez só por quadro: o three.js faz a sombra, limpa tudo e desenha. Limpar antes, ou com recorte, obrigava a placa a guardar e reler a tela inteira
+    r.setViewport(0, 0, w, h); r.setScissor(0, cut, w, h - cut); r.setScissorTest(false); r.setClearColor('#0b0714', 1); this.gate.on = cut > 0; r.autoClear = true; r.render(this.scene, this.cam); r.autoClear = false;
     this.r.render(this.grade, this.cam); r.setScissorTest(false);
     if (this.dimA > .01) { this.dim.material.uniforms.a.value = this.dimA; r.render(this.dim, this.cam); }
-    if (this.host) { const b = this.host.getBoundingClientRect(), c = r.domElement.getBoundingClientRect(), s = Math.min(b.width, b.height), x = b.left - c.left + (b.width - s) / 2, y = h - (b.top - c.top + (b.height + s) / 2); if (s > 10) { r.clearDepth(); this.tray.cam.setViewOffset(s, s, -x, -(h - y - s), w, h); r.render(this.tray.scene, this.tray.cam); } }
+    if (this.host) { const b = this.host.getBoundingClientRect(), c = r.domElement.getBoundingClientRect(), s = Math.min(b.width, b.height), x = b.left - c.left + (b.width - s) / 2, y = h - (b.top - c.top + (b.height + s) / 2); if (s > 10) { r.clearDepth(); this.tray.cam.setViewOffset(s, s, -x, -(h - y - s), w, h); r.shadowMap.needsUpdate = true; r.render(this.tray.scene, this.tray.cam); } }
+    const g = r.getContext(); g.invalidateFramebuffer(g.FRAMEBUFFER, [g.DEPTH]); this.pin(); // a profundidade não serve ao próximo quadro: a placa não precisa guardar
     this.listeners.frame?.();
   },
+  // programa da placa de vídeo pronto não se joga fora: sem isto, cada miniatura refazia os dela a cada troca de item
+  pin() { const P = this.r.info.programs; if (P === this.pinP && P.length === this.pins) return; for (const p of P) if (!p.kept) { p.kept = true; p.usedTimes++; } this.pinP = P; this.pins = P.length; },
 };

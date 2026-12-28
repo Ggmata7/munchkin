@@ -28,7 +28,7 @@ Ao publicar uma versão nova, troque o número de `CACHE` em `sw.js` para os cel
 
 ## Aparelho de referência
 
-O celular mais fraco do grupo é um iPhone 13 Pro Max. Os tetos de peso por quadro (chamadas, triângulos, texturas, partículas) ficam em `LIMITS`, em `src/gfx/pace.js`, e o grupo `weight` dos testes falha se uma versão passar deles. O app desenha a 120 quadros por segundo com o dedo girando o herói, 60 quando algo acontece e 30 ou 20 parado, para não esquentar o aparelho em cima da mesa.
+O celular mais fraco do grupo é um iPhone 13 Pro Max. Os tetos de peso por quadro (chamadas, triângulos, texturas, partículas) ficam em `LIMITS`, em `src/gfx/pace.js`, e o grupo `weight` dos testes falha se uma versão passar deles. O app desenha a 120 quadros por segundo com o dedo girando o herói, 60 sempre que a cena aparece e 30 atrás de um painel ou depois de 3 minutos sem toque, para não esquentar o aparelho em cima da mesa. Três cuidados mantêm isso leve, e o grupo `weight` confere os três: a tela é aberta uma vez só por quadro, nada compila programa da placa de vídeo no meio do jogo, e peça já montada fica guardada em `src/gfx/shelf.js`.
 
 ## Testes
 
