@@ -12,7 +12,7 @@ const undead = {
   pal: { hide: { c: ['#fbf1d6', '#e8d6aa', '#a8946a'], r: .55 }, hide2: { c: '#fff7e2', r: .5 }, mane: { c: '#3a2c2a', r: .8 }, cloth1: { c: '#6a1e2a', r: .9 }, cloth2: { c: '#3a2a3e', r: .9 }, cloth3: { c: '#d8c9a0', r: .95 }, glow: { c: '#9dffb0', r: .3, e: '#3cff6a' }, paper: { c: ['#efe2c0', '#d7c49a', '#a89068'], r: .95 } },
   piv: { head: [0, 1.48, .02], armL: [.3, 1.3, -.02], armR: [-.3, 1.3, -.02], legL: [.13, .76, 0], legR: [-.13, .76, 0], jaw: [0, 1.46, .1] },
   vars: {
-    bones: {}, hand: { pal: { hide: { c: ['#e6e8c0', '#b8c48a', '#6f7a48'], r: .6 }, glow: { c: '#ffe07a', r: .3, e: '#ffb020' } } },
+    bones: { k: 1 }, hand: { pal: { hide: { c: ['#e6e8c0', '#b8c48a', '#6f7a48'], r: .6 }, glow: { c: '#ffe07a', r: .3, e: '#ffb020' } } },
     mummy: { dress: 'mummy', pal: { glow: { c: '#ffd36a', r: .3, e: '#ff9a10' }, cloth1: { c: '#1f4a9a', r: .5 } } },
     wight: { dress: 'cloak', k: 1.08, pal: { hide: { c: ['#eef6ff', '#bcd2ea', '#7a90b0'], r: .45 }, cloth2: { c: '#2a3448', r: .9 }, glow: { c: '#bfe8ff', r: .3, e: '#4ab8ff' } } },
     ghoul: { dress: 'rags', pal: { hide: { c: ['#c8d8a0', '#8fa868', '#4f6438'], r: .7 }, cloth3: { c: '#6a6450', r: .95 }, glow: { c: '#ffef6a', r: .3, e: '#ffd000' } } },
@@ -164,7 +164,7 @@ const critter = {
       if (t === 'curl') b.add(tube(Array.from({ length: 12 }, (_, i) => { const a = i / 11 * TAU * 1.2; return [S(a) * .07, .95 + C(a) * .07, z - .04 - i * .012]; }), .025, 40, 8), 'hide');
       if (t === 'puff') b.add(sph(.13, 16, 12), 'hide2', [0, .95, z]);
       if (t === 'tuft') { b.add(tube([[0, .96, z], [0, .7, z - .14], [0, .5, z - .1]], [.035, .03, .025], 16, 8), 'hide'); b.add(warp(cone(.08, .2, 10), q => { q.x *= .8; }), 'mane', [0, .42, z - .1], [PI, 0, 0]); }
-      if (t === 'bushy') { b.add(warp(sph(.2, 20, 14), q => { q.y = q.y * 3 + .5; q.z += q.y * q.y * .25 - .3; }), 'hide', [0, .9, z - .1], [rad(-12), 0, 0]); if (d === 'stripe') b.add(warp(sph(.09, 14, 10), q => { q.y = q.y * 6 + .5; q.z += q.y * q.y * .12 - .25; }), 'hide2', [0, .92, z - .1], [rad(-12), 0, 0]); }
+      if (t === 'bushy') { b.add(warp(sph(.2, 20, 14), q => { q.y = q.y * 3 + .5; q.z += q.y * q.y * .25 - .3; }), 'hide', [0, .9, z + .16], [rad(-12), 0, 0]); if (d === 'stripe') b.add(warp(sph(.09, 14, 10), q => { q.y = q.y * 6 + .5; q.z += q.y * q.y * .12 - .25; }), 'hide2', [0, .92, z + .14], [rad(-12), 0, 0]); }
       if (t === 'flat') b.add(warp(box(.3, .06, .5, .03), q => { q.x *= 1 - q.z * .4; }), 'nose', [0, .78, z - .2], [rad(14), 0, 0]);
     }, B);
     if (d === 'ribs') m.part('jaw', m.piv.jaw, null, m.J.head);
@@ -216,7 +216,7 @@ const bird = {
 const BUGS = { crab: { body: [[0, .55, 0], [.6, .32, .44]], head: null, legs: 3, claw: 1 }, snail: { body: null, slug: 1 }, turtle: { body: [[0, .62, -.05], [.5, .36, .55]], head: [[0, .78, .62], .24], legs: 2, shell: 1 },
   roach: { body: [[0, .5, -.12], [.38, .22, .62]], head: [[0, .55, .55], .2], legs: 3, ant: 1 }, weevil: { body: [[0, .62, -.1], [.4, .36, .5]], head: [[0, .66, .48], .2], legs: 3, ant: 1, snout: 1 },
   spider: { body: [[0, .7, -.25], [.48, .44, .5]], head: [[0, .55, .3], .26], legs: 4 }, bee: { body: [[0, .85, -.3], [.36, .36, .5]], head: [[0, .95, .4], .26], legs: 3, ant: 1, wings: 1, thorax: 1 } };
-const leg6 = (b, s, i, n, y0, r, h = .5, fly = 0) => { const z = (i - (n - 1) / 2) * .32, a = [s * .3, y0, z], kn = [s * (.5 + r), y0 + h * .4, z * 1.15], f = fly ? [s * (.4 + r), y0 - .4, z * 1.2 + .1] : [s * (.66 + r), .03, z * 1.3]; b.add(tube([a, kn, f], [.055, .045, .025], 18, 8), 'mane'); b.add(sph(.05, 10, 8), 'mane', kn); };
+const leg6 = (b, s, i, n, y0, r, h = .5, fly = 0) => { const z = (i - (n - 1) / 2) * .32, a = [s * .3, y0, z * .7], kn = [s * (.5 + r), y0 + h * .4, z * 1.15], f = fly ? [s * (.4 + r), y0 - .4, z * 1.2 + .1] : [s * (.66 + r), .03, z * 1.3]; b.add(tube([a, kn, f], [.055, .045, .025], 18, 8), 'mane'); b.add(sph(.05, 10, 8), 'mane', kn); };
 const bug = {
   k: 1, h: 1.3, x: 1.05, raise: 1.2, gape: .05,
   pal: { hide: { c: ['#ff8a5a', '#e04a2a', '#8a1a10'], r: .35 }, hide2: { c: '#ffd0b0', r: .5 }, mane: { c: ['#ff9a6a', '#c84a2a', '#6a1a10'], r: .4 }, mane2: { c: '#f0e8ff', r: .2 }, cloth1: { c: '#ffd04a', r: .5 } },
@@ -239,7 +239,7 @@ const bug = {
   make(m, k, b, W) {
     const P = BUGS[W.shape || 'crab'], d = W.dress, core = k.core, sh = W.shape || 'crab';
     const B = m.part('body', [0, .5, 0], b => {
-      if (P.legs && !P.shell) for (const s of [1, -1]) for (let i = P.claw ? 0 : 0; i < P.legs - (P.claw ? 0 : 1); i++) leg6(b, s, i - (P.claw ? 1 : 0), P.legs, P.body[0][1], P.body[1][0] - .3, sh === 'spider' ? .9 : .5, sh === 'bee');
+      if (P.legs && !P.shell) for (const s of [1, -1]) for (let i = P.claw ? 0 : 0; i < P.legs - (P.claw ? 0 : 1); i++) leg6(b, s, i - (P.claw ? .5 : 0), P.legs, P.body[0][1], P.body[1][0] - .3, sh === 'spider' ? .9 : .5, sh === 'bee');
       if (sh === 'snail') { b.at([0, .62, -.28], [0, PI / 2, 0], () => { for (let i = 0; i < 3; i++) b.add(tor(.36 - i * .1, .14 - i * .03, 30, 12), 'mane', [i * .1 - .1, i * .1, 0], [0, 0, PI / 2]); b.add(sph(.1, 14, 10), 'mane', [.2, .3, 0]); }); b.add(tube([[-.3, .66, -.28], [-.38, .7, -.28], [-.38, .64, .0]], .02, 10, 6), 'cloth1'); for (const s of [1, -1]) b.add(box(.04, .3, .03, .01), 'cloth1', [s * .37, .66, -.28]); }
       if (sh === 'turtle') { b.add(warp(sph(.62, 30, 18, 0), q => { q.y = Math.max(q.y, -.05) * .7; q.z *= 1.05; }), 'mane', [0, .62, -.05]); b.add(warp(tor(.6, .05, 40, 8), q => { q.z *= 1.05; }), 'hide2', [0, .58, -.05]); for (const [x, z] of [[0, 0], [.28, .2], [-.28, .2], [.28, -.28], [-.28, -.28], [0, .38], [0, -.42]]) b.add(warp(cyl(.13, .14, .04, 6), q => q), 'fur', [x, .62 + .4 * Math.sqrt(Math.max(0, 1 - (x * x + z * z) / .4)) * .7 + .02, z - .05], [Math.atan2(z, .5) * .8, 0, -Math.atan2(x, .5) * .8]); }
       if (sh === 'bee') b.add(cone(.05, .22, 10), 'black', [0, .82, -.86], [-PI / 2, 0, 0]);
@@ -256,7 +256,7 @@ const bug = {
     }, B);
     for (const s of [1, -1]) if (P.claw) m.part(s > 0 ? 'armL' : 'armR', m.piv[s > 0 ? 'armL' : 'armR'], b => b.at([s * .66, .62, .42], [rad(-20), rad(s * -30), 0], () => { b.add(tube([[-s * .26, 0, -.12], [0, .02, 0]], .06, 8, 8), 'hide'); b.add(warp(sph(.2, 20, 14), q => { q.z *= 1.3; q.x *= .75; }), 'hide', [0, 0, .12]); b.add(warp(cone(.1, .32, 12), q => { q.y += q.x * 0; }), 'hide', [0, .08, .38], [rad(80), 0, 0]); b.add(warp(cone(.08, .26, 12), q => q), 'hide', [0, -.08, .34], [rad(110), 0, 0]); }), B);
       else if (P.legs && !P.shell) m.part(s > 0 ? 'armL' : 'armR', m.piv[s > 0 ? 'armL' : 'armR'], b => leg6(b, s, P.legs - 1, P.legs, P.body[0][1], P.body[1][0] - .3, sh === 'spider' ? .9 : .5, sh === 'bee'), B);
-    if (P.wings) for (const s of [1, -1]) m.part(s > 0 ? 'wingL' : 'wingR', m.piv[s > 0 ? 'wingL' : 'wingR'], b => b.add(warp(sph(.3, 18, 12), q => { q.y = q.y * 1.4 + .3; q.z *= .1; }), 'mane2', [s * .3, 1.35, -.2], [rad(-30), rad(s * 20), rad(s * -40)]), B);
+    if (P.wings) for (const s of [1, -1]) m.part(s > 0 ? 'wingL' : 'wingR', m.piv[s > 0 ? 'wingL' : 'wingR'], b => b.add(warp(sph(.3, 18, 12), q => { q.y = q.y * 1.4 + .3; q.z *= .1; }), 'mane2', [s * .2, 1.12, -.2], [rad(-30), rad(s * 20), rad(s * -40)]), B);
     if (k.tips) claws(m, k, 'black', .5);
   },
 };
@@ -453,7 +453,7 @@ const folk = {
       if (W.tie === 'tie') { b.add(warp(box(.18, .06, .04, .01), q => { q.x *= 1 - Math.abs(q.y) * 2; }), 'cloth3', [0, 1.34, .16 + .05 * f], [rad(-30), 0, 0]); b.add(plate([[-.035, 0], [.035, 0], [.06, -.26], [0, -.32], [-.06, -.26]], .02, .008), 'cloth3', [0, 1.33, .2 + .1 * f], [rad(-14 + f * 10), 0, 0]); b.add(plate([[0, 0], [.13, -.02], [.05, -.22]], .015, .006), 'cloth3', [.03, 1.37, .19 + .05 * f], [0, 0, rad(-10)]); b.add(plate([[0, 0], [-.13, -.02], [-.05, -.22]], .015, .006), 'cloth3', [-.03, 1.37, .19 + .05 * f], [0, 0, rad(10)]); }
       if (W.tie === 'pocket') { b.add(box(.1, .12, .02, .01), 'cloth3', [.1, 1.2, .25], [rad(-10), rad(14), 0]); for (const x of [.07, .1, .13]) b.add(cyl(.008, .008, .08, 6), x === .1 ? 'cloth3' : 'black', [x, 1.28, .25]); }
       if (W.belt) { b.add(warp(tor(.29 + .12 * f, .04, 36, 8), q => { q.z *= .74 + .14 * f; q.z += q.z > 0 ? .05 * f : 0; }), 'black', [0, .9 + .04 * f, .0]); b.add(box(.12, .09, .03, .015), 'gold', [0, .9 + .04 * f, .23 + .2 * f]); }
-      if (W.badge) { if (W.badge === 'cross') { b.add(box(.06, .2, .02, .008), 'cloth3', [0, 1.14, .26 + .15 * f]); b.add(box(.16, .06, .02, .008), 'cloth3', [0, 1.18, .26 + .15 * f]); } else { b.add(warp(plate(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = i % 2 ? .035 : .07; return [S(a) * r, C(a) * r]; }), .02, .006), q => q), 'gold', [.12, 1.2, .25], [rad(-8), rad(18), 0]); for (const s of [1, -1]) b.add(warp(sph(.13, 16, 10), q => { q.y *= .6; }), s > 0 ? 'gold' : 'cloth3', [s * .3, 1.33, 0]); } }
+      if (W.badge) { if (W.badge === 'cross') { b.add(box(.06, .2, .02, .008), 'cloth3', [0, 1.14, .26 + .15 * f]); b.add(box(.16, .06, .02, .008), 'cloth3', [0, 1.18, .26 + .15 * f]); } else { b.add(warp(plate(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = i % 2 ? .035 : .07; return [S(a) * r, C(a) * r]; }), .02, .006), q => q), 'gold', [.11, 1.2, .175], [rad(-8), rad(24), 0]); for (const s of [1, -1]) b.add(warp(sph(.13, 16, 10), q => { q.y *= .6; }), s > 0 ? 'gold' : 'cloth3', [s * .3, 1.33, 0]); } }
       if (W.ruff) b.add(warp(tor(.17, .07, 40, 10), q => { const a = Math.atan2(q.x, q.z); q.y *= 1 + .5 * S(a * 9); }), 'cloth3', [0, 1.33, .02]);
       if (fe && W.skirt === 'long') b.add(lathe([[.22 + .07 * f, .95], [.29 + .08 * f, .7], [.36 + .06 * f, .35], [.42, .08], [.38, .06], [.3, .34], [.24, .68], [.18, .92]], 40), 'cloth2');
       if (fe && W.skirt === 'short') b.add(lathe([[.23, .92], [.3, .72], [.33, .6], [.29, .6], [.24, .78], [.19, .9]], 36), 'cloth2');

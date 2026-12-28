@@ -363,4 +363,4 @@ function fail(e) { console.error(e); app.classList.remove('booting'); app.classL
 GL.busy = () => { $('#boot small').textContent = 'Ligando o 3D…'; }; Stage.listeners.fail = fail; $('#failBtn').onclick = () => { GL.retry(); saveNow(); location.reload(); };
 const ready = Stage.init($('#gl')).then(() => { Stage.tray.onHit = k => Sfx.knock(k); area(); render(); app.classList.remove('booting'); }).catch(fail);
 document.fonts?.ready.then(area);
-globalThis.Munchkin = { get S() { return S; }, R, undo, Stage, Limits: LIMITS, Sfx, render, select, changeLevel, openFight, openFlee, openSteal, victory, died, flipCoin, newGame, ready, tierOf, winCheck, get flee() { return F; } };
+globalThis.Munchkin = { get S() { return S; }, R, CARDS, undo, Stage, Limits: LIMITS, Sfx, render, select, changeLevel, openFight, openFlee, openSteal, victory, died, flipCoin, newGame, ready, tierOf, winCheck, get flee() { return F; } };
