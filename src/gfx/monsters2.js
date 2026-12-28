@@ -261,5 +261,47 @@ const bug = {
   },
 };
 
-export const MORE = { undead, critter, bird, bug };
-export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho' };
+// plantas: vaso de planta, planta carnívora, árvore caipira e dríade. Os galhos (ou folhas) usam os ossos dos braços.
+const leafy = (b, at, r, n, role = 'leaf', seed = 1) => { for (let i = 0; i < n; i++) { const a = i * 2.4 + seed, e = (i / n - .3) * 1.6, d = [S(a) * C(e), S(e), C(a) * C(e)]; b.add(warp(sph(r, 14, 10), q => { q.y *= .7; }), role, [at[0] + d[0] * r * 1.3, at[1] + d[1] * r * 1.1, at[2] + d[2] * r * 1.3], [a, e, 0]); } };
+const leaf = (b, p, rot, l, role = 'leaf') => b.at(p, rot, () => { b.add(warp(sph(.1, 16, 10), q => { q.y = q.y * (l / .1) * .5 + l * .5; q.z *= .22; q.z += q.y * q.y * .25; }), role); b.add(tube([[0, 0, .012], [0, l * .9, .03 + l * l * .2]], .008, 8, 4), 'leaf'); });
+const plant = {
+  k: 1, h: 2.0, x: 1, raise: 1.3, gape: .14,
+  pal: { hide: { c: ['#a8e070', '#5ab040', '#2a6a24'], r: .6 }, hide2: { c: '#e0ffb0', r: .6 }, leaf: { c: ['#8ad860', '#3a9a34', '#1a5a20'], r: .6 }, mane: { c: '#2a5a1e', r: .7 }, cloth1: { c: ['#ff9a7a', '#e05a3a', '#8a2a1a'], r: .8 }, cloth2: { c: '#ffd84a', r: .5 }, cloth3: { c: '#ff7ac0', r: .5 }, wood: { c: ['#b07a4a', '#7a4e2a', '#3e2412'], r: .9 } },
+  piv: { head: [0, 1.35, .05], armL: [.12, .95, 0], armR: [-.12, .95, 0], jaw: [0, 1.45, .2] },
+  vars: {
+    pot: { shape: 'pot', k: .85, dress: 'petals' }, flytrap: { shape: 'pot', k: 1.15, dress: 'trap', pal: { hide: { c: ['#c8e860', '#7ab030', '#3a6a1a'], r: .5 }, hide2: { c: '#ff6a7a', r: .5 }, cloth1: { c: ['#8a7a6a', '#5a4a3a', '#2a2018'], r: .9 } } },
+    tree: { shape: 'tree', k: 1.1, h: 3.1, dress: 'redneck', pal: { hide: { c: ['#c08a5a', '#8a5a34', '#4a2e18'], r: .9 }, hide2: { c: '#e0b888', r: .9 }, cloth1: { c: '#3a6ac0', r: .8 }, cloth2: { c: '#e8303a', r: .7 } } },
+    dryad: { shape: 'tree', h: 3.1, dress: 'dryad', pal: { hide: { c: ['#d8c098', '#a8865a', '#5a4428'], r: .8 }, hide2: { c: '#f0dcc0', r: .8 }, leaf: { c: ['#b8f080', '#5ac048', '#2a7a2a'], r: .5 }, cloth3: { c: '#ffb0e0', r: .5 } } },
+  },
+  skin(W) {
+    const k = new Skin(.12);
+    if (W.shape === 'tree') { k.limb([[0, .1, 0], [0, .8, -.02], [0, 1.5, 0], [0, 1.85, .02]], [.44, .36, .36, .3], 0, .14); k.loose(() => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .3; k.limb([[S(a) * .25, .25, C(a) * .25], [S(a) * .62, .04, C(a) * .62]], [.16, .08], 0, .1); } }); }
+    else k.limb([[0, .55, 0], [.05, .95, .02], [0, 1.3, .05]], [.11, .09, .1], 0, .08).ball([0, 1.62, .1], W.dress === 'trap' ? [.42, .36, .44] : [.34, .32, .3], HEAD, .1);
+    return [[k, 'hide']];
+  },
+  make(m, k, b, W) {
+    const d = W.dress, tree = W.shape === 'tree', core = k.core, c = tree ? [0, 1.5, 0] : [0, 1.62, .1];
+    const B = m.part('body', [0, .5, 0], b => {
+      if (!tree) { b.add(lathe([[.26, 0], [.36, .5], [.42, .52], [.42, .62], [.36, .62], [.34, .56], [0, .56]], 32), 'cloth1'); b.add(cyl(.33, .33, .03, 28), 'woodD', [0, .56, 0]); if (d === 'trap') for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(tube([[S(a) * .15, .58, C(a) * .15], [S(a) * .45, .7, C(a) * .45], [S(a) * .55, .62, C(a) * .62]], [.035, .03, .01], 14, 6), 'leaf'); } }
+      for (let i = 0; i < (tree ? 0 : 3); i++) leaf(b, [0, .62 + i * .22, 0], [rad(55), i * 2.2, 0], .28);
+      if (tree) { core.strap(b, 'hide2', Array.from({ length: 6 }, (_, i) => [[0, .4 + i * .25, 0], dirOf(160 + S(i) * 20, 0)]), .02); leafy(b, [0, 2.55, -.1], .34, 11, 'leaf'); for (const [x, y, z] of [[.55, 2.3, -.05], [-.5, 2.35, -.05], [0, 2.85, -.05], [.3, 2.7, -.35], [-.3, 2.65, -.35]]) b.add(sph(.32, 18, 12), 'leaf', [x, y, z]); }
+      if (d === 'redneck') { core.patch(b, 'cloth1', (u, v) => [[0, .3 + u * .6, 0], dirOf(v * 360 - 180, 0)], { n: 6, m: 40, wrap: true, lift: .02, crease: 50 }); for (const s of [1, -1]) core.strap(b, 'cloth1', [[[0, .9, 0], dirOf(s * 25, 0)], [[0, 1.3, 0], dirOf(s * 22, 0)], [[0, 1.7, 0], dirOf(s * 40, 40)], [[0, 1.6, 0], dirOf(s * 150, 10)], [[0, .9, 0], dirOf(s * 155, 0)]], .035); }
+      if (d === 'dryad') for (let i = 0; i < 6; i++) { const a = i * 1.1; b.add(sph(.06, 12, 8), 'cloth3', [S(a) * .55, 2.6 + C(a * 2) * .2, C(a) * .4 + .15]); }
+    });
+    m.part('head', m.piv.head, b => {
+      b.both(() => { const p = k.ray([c, dirOf(tree ? 20 : 26, tree ? 6 : 12)], -.04); toonEye(b, p, [-4, 18], tree ? .12 : .1, { lid: d === 'dryad' ? 10 : 22, tilt: d === 'dryad' ? 4 : 18, brow: tree ? 'mane' : 'mane', skin: 'hide' }); });
+      if (d === 'trap') { mouth(k, b, c, { A: 70, e: -6, H: 10, bend: 4, up: [[.1, .1], [.25, .12], [.4, .12], [.6, .12], [.75, .12], [.9, .1]], down: [[.18, .1], [.38, .12], [.62, .12], [.82, .1]], tongue: .5, lip: 'hide2', lipR: .025 }); for (let i = 0; i < 14; i++) { const a = rad(-80 + i * 12.3), p = k.ray([c, [S(a), .05, C(a)]], .01); b.add(cone(.025, .14, 6), 'hide2', p, [0, a, PI / 2 - .1]); } }
+      else mouth(k, b, c, { A: tree ? 34 : 34, e: tree ? -12 : -20, H: 6, bend: 12, up: [[.3, .06], [.7, .06]], lip: 'mane', lipR: .012 });
+      if (d === 'petals') for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; b.at([S(a) * .33, 1.62 + C(a) * .3, .04], [0, 0, -a], () => b.add(warp(sph(.13, 14, 10), q => { q.y = q.y * 1.6 + .1; q.z *= .3; }), i % 2 ? 'cloth2' : 'cloth3')); }
+      if (d === 'redneck') b.at([0, 1.86, .06], [rad(-10), 0, 0], () => { b.add(warp(dome(.33, PI / 2, 26, 10), q => { q.z *= 1.05; }), 'cloth2'); b.add(warp(cyl(.32, .32, .03, 26), q => { if (q.z < 0) q.z *= .2; else q.z *= 1.5; }), 'cloth2', [0, 0, .12]); b.add(box(.3, .16, .02, .01), 'white', [0, .18, .3], [rad(-25), 0, 0]); });
+      if (d === 'dryad') for (let i = 0; i < 12; i++) leaf(b, [S(i * .55 - 3) * .3, 1.95 + (i % 3) * .06, -.1 - (i % 4) * .05], [rad(-20 - i * 6), i * .55 - 3, 0], .3, 'leaf');
+    }, B);
+    for (const s of [1, -1]) m.part(s > 0 ? 'armL' : 'armR', m.piv[s > 0 ? 'armL' : 'armR'], b => {
+      if (tree) { const p = [[s * .3, 1.2, 0], [s * .65, 1.38, .12], [s * .85, 1.25, .3]]; b.add(tube(p, [.12, .08, .05], 18, 10), 'hide'); for (const [x, y, z] of [[s * .9, 1.32, .36], [s * .62, 1.5, .18]]) b.add(sph(.14, 14, 10), 'leaf', [x, y, z]); return; }
+      leaf(b, [s * .08, .98, .04], [rad(20), 0, rad(s * -70)], .42);
+    }, B);
+  },
+};
+
+export const MORE = { undead, critter, bird, bug, plant };
+export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho', plant: 'Planta' };
