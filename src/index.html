@@ -73,8 +73,8 @@
     <div class="tug"><span id="tugFill"></span><i id="tugKnot"></i></div>
     <div id="tugLabel"></div>
     <div class="panel fp">
-      <div class="mrow"><span class="ml"><i data-i="daemon-skull"></i>Monstro</span><div class="mb"><button data-c="m-5">−5</button><button data-c="m-1">−1</button><button data-c="m+1" class="r">+1</button><button data-c="m+5" class="r">+5</button><button data-c="m+10" class="r">+10</button></div></div>
-      <div class="hrow"><div class="cnt"><span>Ajuda</span><button data-c="help-" aria-label="Menos">−</button><b id="cbHelp">0</b><button data-c="help+" aria-label="Mais">+</button></div><div class="cnt"><span>Bônus</span><button data-c="mod-" aria-label="Menos">−</button><b id="cbMod">0</b><button data-c="mod+" aria-label="Mais">+</button></div></div>
+      <div class="mrow"><button class="mcard" id="cbCard"><i data-i="daemon-skull"></i><span><b id="cbCardN">Escolher carta</b><small id="cbCardS">ou só o nível ao lado</small></span></button><div class="cnt c3 lv"><span>Nível</span><button data-c="lvl-" aria-label="Menos">−</button><b id="cbLvl">1</b><button data-c="lvl+" aria-label="Mais">+</button></div></div>
+      <div class="hrow h3"><div class="cnt c3"><span>Reforço</span><button data-c="boost-" aria-label="Menos">−</button><b id="cbBoost">0</b><button data-c="boost+" aria-label="Mais">+</button></div><div class="cnt c3"><span>Ajuda</span><button data-c="help-" aria-label="Menos">−</button><b id="cbHelp">0</b><button data-c="help+" aria-label="Mais">+</button></div><div class="cnt c3"><span>Bônus</span><button data-c="mod-" aria-label="Menos">−</button><b id="cbMod">0</b><button data-c="mod+" aria-label="Mais">+</button></div></div>
       <div id="cbBreak"></div>
       <div id="cbChips" class="chips"></div>
       <div class="outs"><button class="cta" id="win1"><i data-i="trophy"></i><span>Venci <em>+1 nível</em></span></button><button class="cta" id="win2"><i data-i="trophy"></i><span>Venci <em>+2 níveis</em></span></button><button class="cta blue" id="btnFlee"><i data-i="run"></i><span>Fugir</span></button><button class="cta dark" id="btnDie"><i data-i="death-skull"></i><span>Morri</span></button></div>
@@ -106,6 +106,9 @@
   </section>
 
   <!-- FOLHAS -->
+  <div class="ovl hidden" id="cards"><div class="sheet"><div class="sheet-h"><h3>Qual é o monstro?</h3><button class="x" data-close="cards" aria-label="Fechar"><i data-i="x"></i></button></div>
+    <input id="cdQ" type="search" placeholder="Nome na carta" autocomplete="off" enterkeyhint="search"><div id="cdSet" class="segs"></div><div id="cdLvl" class="lvls"></div><div id="cdList"></div>
+    <button class="cta dark" id="cdNone"><span>Sem carta: só o nível</span></button></div></div>
   <div class="ovl hidden" id="pick"><div class="sheet"><div class="sheet-h"><h3 id="pickTitle">Raça</h3><button class="x" data-close="pick" aria-label="Fechar"><i data-i="x"></i></button></div>
     <button class="tog" id="pickTog"><span><b id="pickTogT"></b><small id="pickTogS"></small></span><u></u></button><div id="pickGrid"></div><div id="pickInfo"></div><button class="cta gold" data-close="pick"><span>Pronto</span></button></div></div>
   <div class="ovl hidden" id="duplas"><div class="sheet"><div class="sheet-h"><h3>Duplas de Réveillon</h3><button class="x" data-close="duplas" aria-label="Fechar"><i data-i="x"></i></button></div>

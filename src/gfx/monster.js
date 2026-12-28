@@ -96,17 +96,21 @@ const KIND = {
   },
 };
 export const NAMES = { slime: 'Gosma', shroom: 'Cogumelo', goblin: 'Goblin', ogre: 'Ogro', yeti: 'Yeti', rex: 'Rex', demon: 'Demônio', dragon: 'Dragão' }, RANKS = ['', 'Feroz', 'Colossal'];
-const LINE = [[3, 'slime'], [6, 'shroom'], [9, 'goblin'], [12, 'ogre'], [15, 'yeti'], [18, 'rex'], [22, 'demon'], [1e9, 'dragon']];
-export const monsterFor = p => LINE.find(l => p < l[0])[1]; export const MONSTERS = LINE.map(l => l[1]); export const FORMS = MONSTERS.map(k => ['m-' + k, KIND[k].skin]);
+// sem carta, o bicho sai do nível impresso (1 a 20); com carta, da família dela. Reforços (Ancestral, Enfurecido…) deixam maior, não trocam o bicho.
+const LINE = [[3, 'slime'], [5, 'shroom'], [7, 'goblin'], [10, 'ogre'], [13, 'yeti'], [16, 'rex'], [19, 'demon'], [1e9, 'dragon']];
+const byLevel = l => LINE.find(x => l < x[0])[1];
+export const lookKind = o => o.f && KIND[o.f] ? o.f : byLevel(o.lvl || 1);
+export const MONSTERS = Object.keys(KIND); export const FORMS = MONSTERS.map(k => ['m-' + k, KIND[k].skin]);
 const hop = (t, a, b) => t < a || t > b ? 0 : S((t - a) / (b - a) * PI), ease = u => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);
 export class Monster extends Beast {
-  static async make(p) { return new Monster(monsterFor(p)); }
-  constructor(kind) {
-    const K = KIND[kind]; super({ ...base, ...K.pal }, BONES); this.kind = kind; this.t = Math.random() * 9; this.sh = forge('m-' + kind, K.skin); this.piv = { body: [0, .5, 0], head: [0, 1, 0], tail: [0, .6, -.3], armL: [.4, 1, 0], armR: [-.4, 1, 0], legL: [.2, .4, 0], legR: [-.2, .4, 0], jaw: [0, 1, 0], wingL: [0, 1, 0], wingR: [0, 1, 0], ...K.piv };
+  static async make(o) { return new Monster(lookKind(o), o); }
+  constructor(kind, look = {}) {
+    const K = KIND[kind], W = K.vars?.[look.v] || {}; super({ ...base, ...K.pal, ...W.pal }, BONES); this.kind = kind; this.key = look.card || "lvl:" + kind; this.label = look.name || NAMES[kind]; this.vk = W.k || 1; this.t = Math.random() * 9; this.sh = forge('m-' + kind, K.skin); this.piv = { body: [0, .5, 0], head: [0, 1, 0], tail: [0, .6, -.3], armL: [.4, 1, 0], armR: [-.4, 1, 0], legL: [.2, .4, 0], legR: [-.2, .4, 0], jaw: [0, 1, 0], wingL: [0, 1, 0], wingR: [0, 1, 0], ...K.piv };
     K.make(this, this.sh.k, this.gear); for (const n of BONES) if (!this.J[n]) this.part(n, this.piv[n], null, n === 'body' || n.startsWith('leg') ? null : n === 'jaw' && this.J.head ? this.J.head : this.J.body); this.wear(this.sh.k, this.sh.geos); const o = this.o = new THREE.Group(); o.add(...this.root.children); this.root.add(o); this.size = K.k; this.tall = K.h; this.x = K.x || .92; this.grow = 1; this.root.scale.setScalar(.01); this.rise = 0;
   }
   // dentro da mesma espécie, quanto mais forte, maior; o último terço é Feroz e o topo é Colossal (só nome e tamanho, as regras não mudam)
-  power(p) { const L = LINE.findIndex(l => l[1] === this.kind), lo = L ? LINE[L - 1][0] : 0, hi = Math.min(LINE[L][0], lo + 12), u = Math.max(0, Math.min(1, (p - lo) / (hi - lo))); this.u = u; this.rank = u < .4 ? 0 : u < .8 ? 1 : 2; this.grow = this.size * (.9 + .24 * u); }
+  // o nível impresso dá o tamanho dentro da família; reforço de +5 já é Feroz, de +10 Colossal (só nome e tamanho, as contas não mudam)
+  power(lvl, boost = 0) { const u = Math.max(0, Math.min(1, (lvl - 1) / 19 * .55 + Math.max(0, boost) / 20)); this.u = u; this.rank = boost >= 10 ? 2 : boost >= 5 ? 1 : 0; this.grow = this.size * this.vk * (.9 + .24 * u); }
   act(k) { this.a = { k, t: 0 }; } hit() { this.act('hit'); } punch() { this.act('punch'); } die() { this.dead = true; this.act('die'); }
   update(dt) {
     const J = this.J, t = this.t += dt, a = this.a, o = this.o, soft = this.kind === 'slime', q = S(t * 2.1), z = n => J[n].rotation; if (a) a.t += dt;
