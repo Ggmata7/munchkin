@@ -72,5 +72,105 @@ const undead = {
   },
 };
 
-export const MORE = { undead };
-export const MORE_NAMES = { undead: 'Morto-Vivo' };
+
+// bichos de quatro patas: rato, cão, porco, urso, coelho, bode, burro, esquilo, gambá, pantera, ornitorrinco, sapo, macaco…
+// shape: snout = [comprimento, raio], ear, tail, k = tamanho do corpo; as patas da frente usam os ossos dos braços (o golpe é uma patada)
+const SHAPES = {
+  rat: { snout: [.34, .12], ear: 'round', tail: 'thin', nose: .055, wide: .82, big: .88 }, dog: { snout: [.24, .16], ear: 'flop', tail: 'stub', nose: .07, wide: 1.12 },
+  pig: { snout: [.14, .16], ear: 'tri', tail: 'curl', nose: 'disc', wide: 1.2 }, bear: { snout: [.16, .15], ear: 'round', tail: 'stub', nose: .07, wide: 1.25, big: 1.15 },
+  bunny: { snout: [.08, .13], ear: 'long', tail: 'puff', nose: .04, wide: .9, big: .9 }, goat: { snout: [.26, .12], ear: 'flop', tail: 'stub', nose: .05, horn: 1, beard: 1 },
+  donkey: { snout: [.36, .15], ear: 'long', tail: 'tuft', nose: .05, mane: 1 }, squirrel: { snout: [.12, .12], ear: 'pointy', tail: 'bushy', nose: .045 },
+  cat: { snout: [.1, .14], ear: 'pointy', tail: 'long', nose: .04, wide: .9 }, platy: { snout: [.02, .12], ear: 'none', tail: 'flat', nose: 'bill' },
+  frog: { snout: [.02, .2], ear: 'none', tail: 'none', nose: 0, frog: 1 }, monkey: { snout: [.08, .15], ear: 'round', tail: 'long', nose: .04 },
+};
+const ear = (b, t, s, role, inner) => { // orelhas, presas à cabeça (osso da cabeça)
+  if (t === 'none') return; const at = (p, r, f) => b.at(p, r, f);
+  if (t === 'round') at([s * .27, 1.5, .48], [rad(-10), 0, rad(s * -25)], () => { b.add(warp(sph(.15, 20, 14), q => { q.z *= .35; }), role); b.add(warp(sph(.1, 16, 10), q => { q.z *= .3; }), inner, [0, -.01, .04]); });
+  if (t === 'pointy' || t === 'tri') at([s * .22, 1.52, .5], [rad(t === 'tri' ? 30 : -8), 0, rad(s * -18)], () => { b.add(warp(cone(.13, .3, 14), q => { q.z *= .45; }), role, [0, .1, 0]); b.add(warp(cone(.08, .2, 12), q => { q.z *= .3; }), inner, [0, .08, .035]); });
+  if (t === 'long') at([s * .14, 1.55, .46], [rad(-14), 0, rad(s * -12)], () => { b.add(warp(sph(.11, 18, 14), q => { q.y = q.y * 3.3 + .3; q.z *= .45; }), role); b.add(warp(sph(.065, 14, 10), q => { q.y = q.y * 3.6 + .3; q.z *= .3; }), inner, [0, .02, .035]); });
+  if (t === 'flop') at([s * .3, 1.42, .5], [rad(10), 0, rad(s * 55)], () => b.add(warp(sph(.13, 18, 12), q => { q.y = q.y * 1.9 + .12; q.z *= .35; q.x -= s * q.y * q.y * .4; }), role, [0, .05, 0]));
+};
+const critter = {
+  k: 1, h: 1.75, x: 1.05, raise: .95, gape: .1,
+  pal: { hide: { c: ['#b8b0a8', '#8a8078', '#4e4640'], r: .8 }, hide2: { c: '#efe2d4', r: .8 }, mane: { c: '#3a2e2a', r: .85 }, mane2: { c: '#ffb0b8', r: .7 }, nose: { c: '#2a1c1e', r: .35 }, fur: { c: '#5a4a44', r: .95 } },
+  piv: { head: [0, 1.18, .5], tail: [0, .9, -.62], armL: [.26, .92, .36], armR: [-.26, .92, .36], legL: [.27, .82, -.36], legR: [-.27, .82, -.36], jaw: [0, 1.1, .7] },
+  vars: {
+    rat: { shape: 'rat', pal: { hide: { c: ['#c86a5a', '#8a3a34', '#4a1a1e'], r: .75 }, hide2: { c: '#f0c0a8', r: .75 } }, dress: 'horns' },
+    pack: { shape: 'rat', pal: { hide: { c: ['#b89a7a', '#7a604a', '#3e2e22'], r: .8 } }, dress: 'pack' },
+    plague: { shape: 'rat', k: .9, pal: { hide: { c: ['#a8b878', '#6a7a44', '#3a4424'], r: .8 }, hide2: { c: '#d8dcb0', r: .8 }, mane2: { c: '#c8d870', r: .6 } }, dress: 'spots' },
+    dog: { shape: 'dog', pal: { hide: { c: ['#e8c8a0', '#b88a5a', '#6a4a2a'], r: .7 }, hide2: { c: '#fff0dc', r: .7 } }, dress: 'collar' },
+    pig: { shape: 'pig', pal: { hide: { c: ['#ffc8c8', '#f0909a', '#a8505e'], r: .55 }, hide2: { c: '#ffe0e0', r: .55 }, nose: { c: '#e87888', r: .4 } }, dress: 'tie' },
+    bear: { shape: 'bear', k: 1.2, pal: { hide: { c: ['#a87a4e', '#6a4428', '#3a2414'], r: .9 }, hide2: { c: '#d8b88a', r: .85 } }, dress: 'claws' },
+    teddy: { shape: 'bear', k: .95, pal: { hide: { c: ['#f0cc8a', '#c8944e', '#7a5424'], r: .95 }, hide2: { c: '#fff0d0', r: .9 }, cloth1: { c: '#d8304a', r: .6 } }, dress: 'teddy' },
+    bunny: { shape: 'bunny', k: .85, pal: { hide: { c: ['#ffffff', '#e4e0e8', '#a8a0b0'], r: .9 }, hide2: { c: '#ffffff', r: .9 }, nose: { c: '#ff8ca0', r: .4 } }, dress: 'fangs' },
+    goat: { shape: 'goat', pal: { hide: { c: ['#c8c0a8', '#8a8068', '#4a4434'], r: .95 }, hide2: { c: '#e8e0c8', r: .9 } }, dress: 'mud' },
+    donkey: { shape: 'donkey', pal: { hide: { c: ['#a8a4b0', '#74707c', '#3e3a44'], r: .85 }, hide2: { c: '#e8e4ec', r: .85 } } },
+    pinata: { shape: 'donkey', k: .9, pal: { hide: { c: ['#ffd84a', '#f0a020', '#a85a10'], r: .8 }, hide2: { c: '#ff5aa8', r: .8 }, mane: { c: '#3ab0ff', r: .8 }, cloth1: { c: '#5ad848', r: .8 } }, dress: 'pinata' },
+    zhorse: { shape: 'donkey', k: 1.15, pal: { hide: { c: ['#d8dcc0', '#9aa08a', '#545a4a'], r: .7 }, hide2: { c: '#f0ecd8', r: .6 }, mane: { c: '#4a5a4a', r: .9 }, glow: { c: '#9dffb0', r: .3, e: '#3cff6a' } }, dress: 'ribs' },
+    squirrel: { shape: 'squirrel', k: .85, pal: { hide: { c: ['#e08a4a', '#a8541e', '#5a2a0e'], r: .85 }, hide2: { c: '#ffe0c0', r: .85 } }, dress: 'crazy' },
+    skunk: { shape: 'squirrel', pal: { hide: { c: ['#4a4458', '#2a2632', '#121016'], r: .85 }, hide2: { c: '#ffffff', r: .85 } }, dress: 'stripe' },
+    panther: { shape: 'cat', k: 1.15, pal: { hide: { c: ['#6a5a9a', '#3e2e6a', '#1a1238'], r: .6 }, hide2: { c: '#8a7ab8', r: .6 }, gemB: { c: ['#d0ffd8', '#5affa0', '#10a850'], r: .2, e: '#0a5a2a' } }, dress: 'tentacles' },
+    platy: { shape: 'platy', pal: { hide: { c: ['#a88a6a', '#6a5038', '#3a2a1a'], r: .8 }, hide2: { c: '#c8a888', r: .8 }, nose: { c: '#3a3a40', r: .5 } }, dress: 'spines' },
+    puka: { shape: 'cat', k: .85, pal: { hide: { c: ['#fff07a', '#f0c828', '#a07a10'], r: .7 }, hide2: { c: '#fff8c0', r: .7 }, mane2: { c: '#7ac850', r: .6 } }, dress: 'puka' },
+    frog: { shape: 'frog', k: .9, pal: { hide: { c: ['#a8f07a', '#58b844', '#2a6a28'], r: .45 }, hide2: { c: '#f0ffd0', r: .45 }, mane2: { c: '#f0e8ff', r: .3 } }, dress: 'wings' },
+    monkey: { shape: 'monkey', pal: { hide: { c: ['#a8784e', '#6a4428', '#3a2414'], r: .9 }, hide2: { c: '#f0caa0', r: .7 } }, dress: 'barrel' },
+    gnoll: { shape: 'dog', k: 1.1, pal: { hide: { c: ['#d8b870', '#a8843e', '#5a4420'], r: .9 }, hide2: { c: '#f0e0b0', r: .9 }, leaf: { c: ['#a8e86a', '#5ab83a', '#2a6a1e'], r: .8 } }, dress: 'grass' },
+  },
+  skin(W) {
+    const P = SHAPES[W.shape || 'dog'], k = new Skin(.12), w = P.wide || 1, g = P.big || 1, [sl, sr] = P.snout;
+    k.ball([0, .82, -.12], [.4 * w, .4 * g, .56], 0, .12).ball([0, .9, .26], [.37 * w, .41 * g, .35], 0, .12) // ancas e peito
+      .ball([0, 1.3, .52], [.33, .3, .3], HEAD, .1).ball([0, 1.2, .62], [.27, .2, .25], HEAD, .1); // cabeça e bochechas
+    if (sl > .03) k.limb([[0, 1.2, .7], [0, 1.16, .78 + sl]], [sr, sr * .9], HEAD, .08); else if (P.frog) k.ball([0, 1.2, .62], [.4, .22, .32], HEAD, .12);
+    k.loose(() => k.pair(s => {
+      k.limb([[s * .26 * w, .88, .34], [s * .27 * w, .5, .42], [s * .27 * w, .14, .44]], [.13 * g, .1 * g, .09 * g], arm(s), .08); foot(k, [s * .27 * w, .08, .5], [.11 * g, .075, .13 * g], arm(s));
+      k.limb([[s * .27 * w, .78, -.36], [s * .31 * w, .48, -.4], [s * .28 * w, .14, -.36]], [.18 * g, .12 * g, .095 * g], leg(s), .08); foot(k, [s * .28 * w, .08, -.3], [.12 * g, .075, .14 * g], leg(s));
+    }));
+    return [[k, 'hide']];
+  },
+  make(m, k, b, W) {
+    const P = SHAPES[W.shape || 'dog'], d = W.dress, core = k.core, c = [0, 1.27, .55], [sl, sr] = P.snout, tip = [0, 1.16, .78 + sl];
+    core.patch(b, 'hide2', (u, v) => [[0, .78, .05], [(v * 2 - 1) * .5, -1, .25 + u * .5]], { n: 6, m: 10, lift: .008, crease: 60 }); // barriga clara
+    const B = m.part('body', [0, .8, 0], b => {
+      if (d === 'collar') { b.add(warp(tor(.3, .045, 32, 10), q => { q.z *= 1.05; }), 'leatherD', [0, 1.1, .42], [rad(-58), 0, 0]); for (let i = 0; i < 8; i++) { const a = rad(-80 + i * 23); b.add(cone(.03, .09, 8), 'steel', [S(a) * .33, 1.1 + C(a) * .1, .42 + C(a) * .17], [rad(-58) + PI / 2 * C(a), 0, -S(a) * PI / 2]); } }
+      if (d === 'tie') { b.add(warp(tor(.29, .03, 28, 8), q => { q.z *= 1.05; }), 'white', [0, 1.1, .44], [rad(-58), 0, 0]); b.add(plate([[-.05, 0], [.05, 0], [.08, -.32], [0, -.38], [-.08, -.32]], .03, .012), 'cloth1', [0, 1.02, .64], [rad(30), 0, 0]); }
+      if (d === 'teddy') { b.at([0, 1.08, .55], [rad(-40), 0, 0], () => { for (const s of [1, -1]) b.add(warp(sph(.11, 16, 12), q => { q.x *= 1.6; q.z *= .5; }), 'cloth1', [s * .13, 0, 0], [0, 0, rad(s * 14)]); b.add(sph(.06, 12, 8), 'cloth1'); }); }
+      if (d === 'pack') b.at([0, 1.28, -.1], [rad(8), 0, 0], () => { b.add(box(.46, .34, .36, .08), 'leather'); b.add(box(.36, .14, .05, .03), 'leatherD', [0, -.04, .2]); b.add(sph(.08, 12, 10), 'gold', [.12, .26, .05]); b.add(cyl(.06, .06, .5, 12), 'cloth3', [0, .24, -.06], [0, 0, PI / 2]); });
+      if (d === 'barrel') b.at([0, 1.26, -.18], [PI / 2, 0, 0], () => { b.add(lathe([[0, -.22], [.18, -.22], [.22, 0], [.18, .22], [0, .22]], 22), 'wood'); for (const y of [-.15, .15]) b.add(tor(.205, .018, 26, 6), 'steelD', [0, y, 0]); });
+      if (d === 'pinata') for (let i = 0; i < 5; i++) b.add(warp(tor(.36 - Math.abs(i - 2) * .03, .05, 28, 6), q => { q.x *= 1.1; q.y += S(Math.atan2(q.z, q.x) * 18) * .015; }), ['hide2', 'mane', 'cloth1', 'hide2', 'mane'][i], [0, .85, -.4 + i * .2], [PI / 2, 0, 0]);
+      if (d === 'tentacles') for (const s of [1, -1]) b.add(tube([[s * .2, 1.18, .1], [s * .5, 1.6, -.1], [s * .7, 1.7, -.4], [s * .8, 1.5, -.6]], [.06, .05, .04, .02], 24, 10), 'hide2');
+      if (d === 'spines') for (let i = 0; i < 9; i++) { const a = rad(-60 + i * 15); b.add(cone(.03, .2, 8), 'bone', [S(a) * .36, 1.18 + C(a) * .02, -.1 - i * .04], [rad(-30), 0, -a]); }
+      if (d === 'grass') for (let i = 0; i < 14; i++) { const a = i * 2.4, z = -.5 + i * .07; b.add(warp(cone(.04, .22, 6), q => { q.x += q.y * q.y * .8; }), 'leaf', [S(a) * .2, 1.22 - Math.abs(z) * .25, z], [rad(-20), a, 0]); }
+      if (d === 'ribs') for (let i = 0; i < 4; i++) for (const s of [1, -1]) b.add(warp(tor(.4, .018, 20, 6, PI * .55), q => { q.z *= .5; }), 'black', [s * .02, .86, .1 - i * .13], [0, PI / 2 + (s > 0 ? 0 : PI), rad(-100)]);
+      if (d === 'wings') for (const s of [1, -1]) b.at([s * .3, 1.18, 0], [0, rad(s * -20), rad(s * 60)], () => b.add(warp(sph(.25, 18, 12), q => { q.y = q.y * 1.6 + .25; q.z *= .12; }), 'mane2'));
+    });
+    if (d === 'stripe') core.patch(b, 'hide2', (u, v) => [[0, .9, 0], [(v * 2 - 1) * .2, 1, (u * 2 - 1) * 1.1]], { n: 12, m: 4, lift: .01, crease: 60 });
+    if (d === 'spots' || W.shape === 'cat' && d === 'puka') for (const [x, y, z] of [[.3, .2, -.3], [-.25, .3, .1], [.1, .5, -.4], [-.32, .1, -.25]]) dot(core, b, d === 'puka' ? 'mane2' : 'mane2', [0, .85, 0], [x, y, z], rad(9));
+    m.part('head', m.piv.head, b => {
+      b.both(() => { const p = k.ray([c, dirOf(P.frog ? 30 : 28, P.frog ? 34 : 14)], -.04); toonEye(b, p, [-6, 20], P.frog ? .14 : .1, { lid: d === 'crazy' ? 6 : 20, tilt: d === 'crazy' ? -10 : 16, brow: d === 'crazy' || d === 'tie' ? null : 'mane', slit: W.shape === 'cat' ? .35 : .55 }); ear(b, P.ear, 1, 'hide', 'mane2'); });
+      if (P.nose === 'disc') b.at([0, tip[1], tip[2] + sr * .85], [0, 0, 0], () => { b.add(cyl(.13, .14, .07, 24, .02), 'nose', [0, 0, .02], [PI / 2, 0, 0]); for (const s of [1, -1]) b.add(sph(.03, 10, 8), 'black', [s * .045, 0, .06], null, [1, 1.4, .5]); });
+      else if (P.nose === 'bill') b.add(warp(box(.36, .07, .4, .03), q => { q.x *= 1 + q.z * .6; q.y -= q.z * q.z * .3; }), 'nose', [0, 1.12, .95], [rad(8), 0, 0]);
+      else if (P.nose) b.add(warp(sph(P.nose, 14, 10), q => { q.x *= 1.25; }), 'nose', [0, tip[1] + sr * .45, tip[2] + sr * .6]);
+      mouth(k, b, P.frog ? [0, 1.2, .55] : [0, 1.14, .62 + sl * .6], { A: P.frog ? 50 : 30, e: P.frog ? -4 : -18, H: P.frog ? 4 : 6, bend: 10, up: d === 'fangs' ? [[.42, .12], [.58, .12]] : P.frog ? [] : [[.35, .06], [.65, .06]], lip: 'mane', lipR: .012 });
+      if (P.horn || d === 'horns') b.both(() => horn(b, P.horn ? [[.14, 1.52, .45], [.28, 1.68, .32], [.38, 1.6, .12], [.34, 1.42, .06]] : [[.13, 1.54, .5], [.2, 1.68, .48], [.22, 1.78, .4]], P.horn ? [.06, .05, .035, .01] : [.04, .03, .006], 'bone'));
+      if (P.beard) b.add(warp(cone(.08, .22, 10), q => { q.z *= .6; }), 'hide2', [0, .96, .9], [PI, 0, 0]);
+      if (P.mane) for (let i = 0; i < 6; i++) b.add(warp(cone(.06, .2, 8), q => { q.z *= .5; }), 'mane', [0, 1.56 - i * .06, .4 - i * .12], [rad(-40 - i * 8), 0, 0]);
+      if (d === 'puka') b.both(() => b.add(sph(.07, 14, 10), 'cloth1' in {} ? 'cloth1' : 'blush', [.27, 1.16, .72], null, [1, 1, .5]));
+      if (W.shape === 'monkey' || d === 'teddy') dot(k, b, 'hide2', c, dirOf(0, -6), rad(38), { lift: .006 });
+      if (d === 'teddy') b.add(tube([[0, 1.5, .76], [0, 1.3, .84], [0, 1.18, .92]], .01, 16, 6), 'black');
+    }, B);
+    m.part('tail', m.piv.tail, b => { const t = P.tail, z = -.62; // rabo
+      if (t === 'thin' || t === 'long') b.add(tube([[0, .92, z], [0, .8, z - .4], [.15, .9, z - .8], [.1, 1.1, z - 1.0]], [.05, .04, .03, .012], 30, 8), t === 'thin' ? 'mane2' : 'hide');
+      if (t === 'stub') b.add(warp(cone(.07, .2, 10), q => { q.x *= .8; }), 'hide', [0, 1.0, z - .06], [rad(-60), 0, 0]);
+      if (t === 'curl') b.add(tube(Array.from({ length: 12 }, (_, i) => { const a = i / 11 * TAU * 1.2; return [S(a) * .07, .95 + C(a) * .07, z - .04 - i * .012]; }), .025, 40, 8), 'hide');
+      if (t === 'puff') b.add(sph(.13, 16, 12), 'hide2', [0, .95, z]);
+      if (t === 'tuft') { b.add(tube([[0, .96, z], [0, .7, z - .14], [0, .5, z - .1]], [.035, .03, .025], 16, 8), 'hide'); b.add(warp(cone(.08, .2, 10), q => { q.x *= .8; }), 'mane', [0, .42, z - .1], [PI, 0, 0]); }
+      if (t === 'bushy') { b.add(warp(sph(.2, 20, 14), q => { q.y = q.y * 3 + .5; q.z += q.y * q.y * .25 - .3; }), 'hide', [0, .9, z - .1], [rad(-12), 0, 0]); if (d === 'stripe') b.add(warp(sph(.09, 14, 10), q => { q.y = q.y * 6 + .5; q.z += q.y * q.y * .12 - .25; }), 'hide2', [0, .92, z - .1], [rad(-12), 0, 0]); }
+      if (t === 'flat') b.add(warp(box(.3, .06, .5, .03), q => { q.x *= 1 - q.z * .4; }), 'nose', [0, .78, z - .2], [rad(14), 0, 0]);
+    }, B);
+    if (d === 'ribs') m.part('jaw', m.piv.jaw, null, m.J.head);
+    claws(m, k, 'bone', d === 'claws' ? 1.3 : .6);
+  },
+};
+
+export const MORE = { undead, critter };
+export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera' };
