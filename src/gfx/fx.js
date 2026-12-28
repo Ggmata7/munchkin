@@ -78,7 +78,7 @@ export class FX {
   constructor(scene, low = 0) { this.scene = scene; this.nz = noiseTex(); this.U = { nz: { value: this.nz }, t: { value: 0 }, tD: DEPTH.map, sD: DEPTH.s }; const k = [1, .6, .4][low]; this.dark = new Cloud(scene, this.U, 5, 420 * k | 0); this.add = new Cloud(scene, this.U, 6, 1100 * k | 0); this.shapes = []; this.timers = []; this.lamp = { p: V(), c: new THREE.Color(), k: 0 }; }
   get busy() { return this.shapes.length + this.timers.length + this.add.l.length + this.dark.l.length; }
   // prepara os programas de todos os efeitos logo depois de abrir: o primeiro golpe da partida não engasga
-  prime(r, scene, cam) { if (this.keep) return; const g = this.keep = new THREE.Group(), q = new THREE.PlaneGeometry(1, 1); for (const [f, soft] of [[ARC], [RING, 1], [RING], [DISC], [BEAM], [BOLT], [RUNE, 1]]) g.add(new THREE.Mesh(q, glowMat(f, this.U, !!soft))); r.compile(g, cam, scene); r.compile(scene, cam); }
+  prime(r, scene, cam) { if (this.keep) return; const g = this.keep = new THREE.Group(), q = new THREE.PlaneGeometry(1, 1), arc = q.clone().deleteAttribute('normal'); /* o arco não tem normais, e isso muda o programa */ for (const [f, soft] of [[ARC], [RING, 1], [RING], [DISC], [BEAM], [BOLT], [RUNE, 1]]) g.add(new THREE.Mesh(f === ARC ? arc : q, glowMat(f, this.U, !!soft))); r.compile(g, cam, scene); r.compile(scene, cam); }
   later(t, fn) { this.timers.push({ t, fn }); }
   clear() { for (const s of this.shapes) s.m && this.drop(s); this.shapes = []; this.timers = []; this.add.l = []; this.dark.l = []; }
   dispose() { for (const s of this.shapes) s.m && this.drop(s); for (const c of [this.add, this.dark]) { c.m.removeFromParent(); c.g.dispose(); c.m.material.dispose(); } this.nz.dispose(); }

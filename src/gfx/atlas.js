@@ -56,6 +56,9 @@ export const AO = { map: { value: null }, s: { value: new THREE.Vector3() },
     for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1),float(i>>1)); vec4 q=texelFetch(tAO,ivec2(b+o),0); vec2 m=mix(1.-f,f,o); float k=m.x*m.y*max(.0005,1.-abs((q.g+q.b/255.)*24.-z)*7.); s+=q.r*k; w+=k; } return mix(1.,s/w,uAO.z); }` };
 // sombra da luz principal com 12 toques no lugar de 5: borda macia sem grão
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5[\s\S]*?\) \* 0\.2;/, 'shadow = 0.0; for (int i = 0; i < 12; i++) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 12, phi ) * radius, shadowCoord.z ) ); shadow /= 12.0;');
+// conta de luz só onde ela chega: face virada para o outro lado não mede sombra, e a luz dos golpes apagada não custa nada (a imagem é a mesma)
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/(NUM_POINT_LIGHTS; i \+\+[\s\S]*?)(RE_Direct\( directLight)/, '$1if ( directLight.visible ) $2')
+  .replace(/(NUM_DIR_LIGHTS; i \+\+[\s\S]*?getDirectionalLightInfo\( directionalLight, directLight \);)/, '$1\n\t\tif ( dot( geometryNormal, directLight.direction ) > 0.0 ) {').replace(/(NUM_DIR_LIGHTS; i \+\+[\s\S]*?RE_Direct\( directLight[^;]*;)/, '$1 }');
 export function heroMaterial(at, o = {}) {
   const m = new THREE.MeshStandardMaterial({ map: at.map, roughnessMap: at.pbr, metalnessMap: at.pbr, emissiveMap: at.em, emissive: '#ffffff', roughness: 1, metalness: 1, envMapIntensity: 1, side: THREE.DoubleSide, shadowSide: THREE.BackSide, ...o }); // duas faces: por dentro de capas, chapéus e golas aparece o forro, e não o cenário
   return withRim(m);
