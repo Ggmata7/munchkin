@@ -4,7 +4,8 @@ import { Build, box, sph, dome, cyl, cone, tor, ring, lathe, gem, oct, flat, pla
 import { feather, plume, wing, crest, crown, gemSet, pauldron, cape, tabard, EMBLEM, halo, antler, robe } from './parts.js';
 import { TRAIT, ACCENT, INFUSE, pairKey, ruff, sash, knives, stole, mantle } from './classes.js';
 const S = Math.sin, C = Math.cos;
-export const tierOf = b => b <= 0 ? 0 : b < 5 ? 1 : b < 10 ? 2 : b < 15 ? 3 : b < 20 ? 4 : b < 25 ? 5 : b < 30 ? 6 : 7;
+// Grau pela escala das cartas: +1 a +5 é um grau por ponto; +6 a +9 (item turbinado) é VI; +10 ou mais é VII
+export const tierOf = b => b <= 0 ? 0 : b <= 5 ? b : b < 10 ? 6 : 7;
 
 /* ---------- cores ---------- */
 const RACE_METAL = { human: '#c3ced9', elf: '#b4dcd0', dwarf: '#d9a35a', halfling: '#d0946a', orc: '#8b8a86', gnome: '#a9bfe6' };

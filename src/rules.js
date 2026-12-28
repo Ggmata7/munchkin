@@ -3,7 +3,7 @@
 import { CARD } from './cards.js';
 export const RACES = {
   human:    { n:'Humano',   f:'Humana',  exp:'Base',  b:[['person','Sem poderes','Sem poderes especiais, e sem fraquezas.']] },
-  elf:      { n:'Elfo',     f:'Elfa',    exp:'Base',  b:[['run','Fuga +1','+1 no dado de Fuga.'],['shaking-hands','Ajudou a matar: +1 nível','Ajudou alguém a matar o monstro? Sobe 1 nível.']] },
+  elf:      { n:'Elfo',     f:'Elfa',    exp:'Base',  b:[['run','Fuga +1','+1 no dado de Fuga.'],['shaking-hands','Ajudou a matar: +1 nível','Entrou no combate de alguém e o monstro morreu? Sobe 1 nível por monstro morto. Fugir, perder ou só jogar carta de fora não conta.','elfHelp']] },
   dwarf:    { n:'Anão',     f:'Anã',     exp:'Base',  b:[['card-draw','6 cartas na mão','Pode ter até 6 cartas na mão.',null,'hand6'],['weight','Itens Grandes sem limite','Carrega quantos Itens Grandes quiser.']] },
   halfling: { n:'Halfling', f:'Halfling',exp:'Base',  b:[['two-coins','Vende pelo dobro','1 item por turno vendido pelo DOBRO.',null,'sell2'],['cycle','Refaz a Fuga','Falhou na fuga? Descarte 1 carta e role de novo.']] },
   orc:      { n:'Orc',      f:'Orc',     exp:'Exp. 2',b:[['muscle-up','Venceu por 10+: +1 nível','Venceu sozinho por 10 ou mais? +1 nível extra.'],['evil-moon','Ignorar maldição','Ignore uma maldição perdendo 1 nível (não vale no Nível 1).','orcCurse']] },
