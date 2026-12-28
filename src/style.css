@@ -419,3 +419,7 @@ html.fit #app::before{background:linear-gradient(#000,#0e0819 12px,#160d28f0 30p
 .cd span{min-width:0;display:flex;flex-direction:column;gap:4px}.cd b{font:400 16px/1.1 Lilita;color:#ffe9e0}.cd small{font:800 11.5px/1.2 Nunito;color:#d9c8f5;opacity:.85}
 .cd small u{text-decoration:none;color:#ffb0b8}.cdh{font:900 12px/1 Nunito;color:#ffd889;letter-spacing:.4px;margin:6px 2px 0}
 #cdNone{height:46px}
+/* tela baixa (iPhone SE e afins): o combate encolhe para sobrar palco para os dois */
+@media (max-height:600px){.mcard{height:46px}.mcard>i{font-size:22px}.fp{gap:7px;padding-top:9px}.outs .cta{height:42px}.cnt.c3{gap:2px 2px;padding:4px!important}.cnt.c3 span{font-size:10px!important}.cnt.c3 button{height:32px}#cbBreak{font-size:12px}#cbBreak .mo{display:none}}
+.cnt.c3 b.long{font-size:15px;letter-spacing:-.5px}
+@media (max-width:385px){.cnt.c3{grid-template-columns:29px minmax(0,1fr) 29px!important}.hrow.h3{grid-template-columns:1.3fr 1fr 1fr}}
