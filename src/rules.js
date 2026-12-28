@@ -1,5 +1,6 @@
 // Regras e estado: Jogo Base + Expansões 2, 3 e 4, com a variante Epic Munchkin. Nada aqui depende do visual.
 // Poderes: [ícone, título, texto completo, ação?, id?]
+import { CARD } from './cards.js';
 export const RACES = {
   human:    { n:'Humano',   f:'Humana',  exp:'Base',  b:[['person','Sem poderes','Sem poderes especiais, e sem fraquezas.']] },
   elf:      { n:'Elfo',     f:'Elfa',    exp:'Base',  b:[['run','Fuga +1','+1 no dado de Fuga.'],['shaking-hands','Ajudou a matar: +1 nível','Ajudou alguém a matar o monstro? Sobe 1 nível.']] },
@@ -55,7 +56,7 @@ export function freshSlots(){ const s={}; SLOT_KEYS.forEach(k=>s[k]={b:0,on:true
 export const EXTRA_MAX = 30, EXTRAS_MAX = 12;
 export const syncExtras = () => { const x=S.slots.extras; x.b=Math.min(99, x.list.reduce((a,e)=>a+e.b,0)); return x.b; };
 export const freshStats = () => ({ t0:Date.now(), t1:0, wins:0, deaths:0, flees:0, curses:0, maxPow:1, maxLvl:1, part:0 });
-export const freshCombat = () => ({ helper:0, mod:0, monster:1, fleeMod:0 });
+export const freshCombat = () => ({ helper:0, mod:0, lvl:1, boost:0, card:'', monster:1, fleeMod:0 });
 export const freshChar = () => ({ level:1, gender:'M', curse:false, races:['human'], classes:['none'], halfBreed:false, superMunchkin:false, twoHanded:false, slots:freshSlots(), stats:freshStats() });
 export const freshState = () => Object.assign(freshChar(), { players:clone(DEFAULT_PLAYERS), teams:[], myTeam:null, combat:freshCombat(), epic:false, heroName:'', me:-1 });
 export function loadState(){
@@ -82,7 +83,9 @@ export function sanitize(p){
     st.epic = !!p.epic;
     st.level = Math.min(st.epic?20:10, Math.max(1, parseInt(p.level)||1));
     const pc = (p.combat && typeof p.combat==='object') ? p.combat : {}, num=(v,lo,hi,d)=>{ v=parseInt(v); return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d; };
-    st.combat = { helper:num(pc.helper,0,99,0), mod:num(pc.mod,-99,99,0), monster:num(pc.monster,0,999,1), fleeMod:num(pc.fleeMod,-5,6,0) };
+    const old=num(pc.monster,0,999,1), lv=num(pc.lvl,1,20,Math.min(20,Math.max(1,old))); // antes era um número só: o que passa de 20 vira reforço
+    st.combat = { helper:num(pc.helper,0,99,0), mod:num(pc.mod,-99,99,0), lvl:lv, boost:num(pc.boost,-99,99,pc.lvl===undefined?old-lv:0), card:typeof pc.card==='string'&&Object.hasOwn(CARD,pc.card)?pc.card:'', monster:old, fleeMod:num(pc.fleeMod,-5,6,0) };
+    if(st.combat.card) st.combat.lvl=CARD[st.combat.card].l;
     st.gender = p.gender==='F' ? 'F' : 'M'; st.curse=!!p.curse; st.halfBreed=!!p.halfBreed; st.superMunchkin=!!p.superMunchkin; st.twoHanded=!!p.twoHanded;
     st.teams = Array.isArray(p.teams) ? p.teams.filter(t=>t&&typeof t.a==='string').map(t=>({name:String(t.name||'').slice(0,40), a:t.a.slice(0,16), b:typeof t.b==='string'?t.b.slice(0,16):null})) : [];
     st.myTeam = p.myTeam && typeof p.myTeam.a==='string' ? {name:String(p.myTeam.name||'').slice(0,40), a:p.myTeam.a.slice(0,16), b:typeof p.myTeam.b==='string'?p.myTeam.b.slice(0,16):null} : null;
@@ -146,7 +149,22 @@ export function bigLimit(){
 }
 export const power = () => S.level + equipTotal() - (S.curse?5:0);
 export const heroCombat = () => power() + S.combat.helper + S.combat.mod;
-export const winsNow = () => { const d = heroCombat()-S.combat.monster; return d>0 || (d===0 && hasClass('warrior')); };
+/* ---------- monstro: nível impresso na carta (1 a 20) + reforços jogados + o que a carta ganha contra você ---------- */
+export const monCard = () => CARD[S.combat.card] || null;
+// Meio-Sangue com uma raça só e Super Munchkin com uma classe só não têm as fraquezas dela: o monstro não ganha o bônus contra elas
+export function cardBonus(card = monCard()){
+  if(!card) return [];
+  const solo1 = S.halfBreed && S.races.length===1, one1 = S.superMunchkin && S.classes.length===1, out=[], seen=new Set();
+  for(const [t,who,b,grp] of card.vs){
+    const hit = t==='r' ? hasRace(who) && !(b>0 && solo1) : t==='c' ? hasClass(who) && !(b>0 && one1) : t==='s' ? S.gender===who : t==='solo' ? !S.combat.helper : t==='sm' ? S.superMunchkin : t==='hb' ? S.halfBreed : false;
+    if(!hit || (grp && seen.has(grp))) continue; if(grp) seen.add(grp);
+    out.push({ b, who: t==='r' ? (S.gender==='F'?RACES[who].f:RACES[who].n) : t==='c' ? (S.gender==='F'?CLASSES[who].f:CLASSES[who].n) : t==='s' ? (who==='F'?'mulher':'homem') : t==='solo' ? 'quem luta sozinho' : t==='sm' ? 'Super Munchkin' : 'Meio-Sangue' });
+  }
+  return out;
+}
+export const monsterPower = () => { const c=S.combat; return Math.max(0, Math.min(999, c.lvl + c.boost + cardBonus().reduce((a,x)=>a+x.b,0))); };
+export const syncMonster = () => (S.combat.monster = monsterPower());
+export const winsNow = () => { const d = heroCombat()-syncMonster(); return d>0 || (d===0 && hasClass('warrior')); };
 export const steedOn = () => S.slots.mount.b>0 && S.slots.mount.on;
 export const hirelingOn = () => S.slots.hireling.b>0 && S.slots.hireling.on;
 export const steedMod = () => steedOn() ? S.slots.mount.flee : 0;

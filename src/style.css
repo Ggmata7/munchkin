@@ -397,3 +397,29 @@ html.fit #app::before{background:linear-gradient(#000,#0e0819 12px,#160d28f0 30p
 #app:not(.battle) #dock{animation:up .38s cubic-bezier(.2,1.1,.4,1)}
 @keyframes dn{from{transform:translateY(-70%);opacity:0}}
 @media (prefers-reduced-motion:reduce){#fight .fp,#fight .fh,#fight .tug,#tugLabel,#dock,.dp{animation:none!important}}
+/* ---- monstro da carta: nível impresso, reforços e a lista de cartas ---- */
+.mrow{gap:9px}.mcard{flex:1;min-width:0;height:55px;display:flex;align-items:center;gap:9px;padding:0 10px;border-radius:14px;text-align:left;background:var(--grain),linear-gradient(#6a1426,#3d0a18);box-shadow:inset 0 0 0 1.5px #a8743a,inset 0 2px 0 1.5px #ff9aa240,0 3px 0 #130a22;transition:transform .08s,filter .08s}
+.mcard:active{transform:translateY(3px);filter:brightness(.9)}.mcard>i{font-size:26px;color:#ff8b9a;flex:none}
+.mcard span{min-width:0;display:flex;flex-direction:column;gap:3px}.mcard b{font:400 16px/1.05 Lilita;color:#ffe9e0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mcard small{font:800 11.5px/1 Nunito;color:#ffd2a0;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcard.on small{opacity:1}
+.cnt.c3{grid-template-columns:34px minmax(0,1fr) 34px!important;grid-template-rows:auto 34px;gap:3px 2px;padding:5px!important;text-align:center}
+.cnt.c3 span{grid-column:1/-1;font:900 11px/1 Nunito!important;letter-spacing:0!important;opacity:.85}.cnt.c3 button{width:auto!important;height:34px;font-size:20px}.cnt.c3 b{font-size:19px}
+.cnt.lv{flex:none;width:122px}.hrow.h3{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#cbBreak .mo{display:block;color:#ffb0b8;margin-top:3px}
+.outs .cta.card{box-shadow:inset 0 0 0 2px #ffd889,0 0 14px #ffd88966,0 4px 0 #130a22}
+#cdQ{width:100%;height:44px;border-radius:12px;padding:0 14px;background:#1a1130;box-shadow:inset 0 0 0 1.5px #7a5430,inset 0 2px 6px #0008;font:800 15px Nunito;color:#fff}
+#cdQ::placeholder{color:#ffffff70}
+.segs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.segs button,.lvls button{height:34px;border-radius:10px;font:900 12.5px/1 Nunito;background:#2a1f45;box-shadow:inset 0 0 0 1.5px #5d4a88}
+.segs button.on,.lvls button.on{background:linear-gradient(#e2505f,#b01c3a);box-shadow:inset 0 1px 0 #ff9aa2,0 2px 0 #4d081b;color:#fff}
+.lvls{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}.lvls::-webkit-scrollbar{display:none}.lvls button{flex:none;min-width:38px;padding:0 8px;font:400 15px/1 Lilita}
+#cdList{display:flex;flex-direction:column;gap:6px;min-height:120px}
+.cd{display:flex;align-items:center;gap:11px;padding:8px 11px 8px 8px;border-radius:14px;background:#2a1f45;box-shadow:inset 0 0 0 1.5px #4a3a70;text-align:left}
+.cd.on{box-shadow:inset 0 0 0 2px #ffd889}.cd:active{filter:brightness(1.15)}
+.cd em{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font:400 20px/1 Lilita;font-style:normal;color:#fff;background:linear-gradient(#e2505f,#8a1430);box-shadow:inset 0 1px 0 #ff9aa2}
+.cd span{min-width:0;display:flex;flex-direction:column;gap:4px}.cd b{font:400 16px/1.1 Lilita;color:#ffe9e0}.cd small{font:800 11.5px/1.2 Nunito;color:#d9c8f5;opacity:.85}
+.cd small u{text-decoration:none;color:#ffb0b8}.cdh{font:900 12px/1 Nunito;color:#ffd889;letter-spacing:.4px;margin:6px 2px 0}
+#cdNone{height:46px}
+/* tela baixa (iPhone SE e afins): o combate encolhe para sobrar palco para os dois */
+@media (max-height:600px){.mcard{height:46px}.mcard>i{font-size:22px}.fp{gap:7px;padding-top:9px}.outs .cta{height:42px}.cnt.c3{gap:2px 2px;padding:4px!important}.cnt.c3 span{font-size:10px!important}.cnt.c3 button{height:32px}#cbBreak{font-size:12px}#cbBreak .mo{display:none}}
+.cnt.c3 b.long{font-size:15px;letter-spacing:-.5px}
+@media (max-width:385px){.cnt.c3{grid-template-columns:29px minmax(0,1fr) 29px!important}.hrow.h3{grid-template-columns:1.3fr 1fr 1fr}}
