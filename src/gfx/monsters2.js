@@ -303,5 +303,41 @@ const plant = {
   },
 };
 
-export const MORE = { undead, critter, bird, bug, plant };
-export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho', plant: 'Planta' };
+// coisas que flutuam (ou quicam): Nariz Flutuante e a Sombra dele, o Olho do Mal, o peixinho dourado, o Cabeção de mola e o Ovo
+const floater = {
+  k: 1, h: 2.1, x: 1, raise: .4, gape: .05,
+  pal: { hide: { c: ['#ffc8a8', '#f0907a', '#a8504a'], r: .5 }, hide2: { c: '#ffe0d0', r: .5 }, mane: { c: '#5a2a2a', r: .7 }, mane2: { c: '#c8a0a8', r: .6 }, nose: { c: '#3a1418', r: .5 }, cloth1: { c: '#e8303a', r: .5 } },
+  piv: { head: [0, 1.4, 0], wingL: [.3, 1.5, -.1], wingR: [-.3, 1.5, -.1], jaw: [0, 1.3, .3] },
+  vars: {
+    nose: { shape: 'nose', fly: 1 }, shadow: { shape: 'nose', fly: 1, pal: { hide: { c: ['#6a5a8a', '#3a2e5a', '#14102a'], r: .4 }, hide2: { c: '#8a7ab0', r: .4 }, mane2: { c: '#2a2040', r: .5 }, nose: { c: '#000000', r: .5 }, gemB: { c: ['#f0d8ff', '#b070ff', '#6a20c0'], r: .2, e: '#5a10a0' } } },
+    eye: { shape: 'eye', fly: 1, k: 1.15, pal: { hide: { c: ['#ffffff', '#f0e8ec', '#c8b0b8'], r: .3 }, hide2: { c: '#e8304a', r: .5 }, mane: { c: ['#8a3a6a', '#5a1a40', '#2a0818'], r: .5 }, mane2: { c: '#6a2a50', r: .5 }, gemB: { c: ['#ff8a5a', '#e02a1a', '#6a0a08'], r: .2, e: '#5a0804' } } },
+    fish: { shape: 'fish', fly: 1, k: .8, pal: { hide: { c: ['#ffc86a', '#f08a1a', '#a84a0a'], r: .3 }, hide2: { c: '#fff0c0', r: .3 }, mane2: { c: ['#ffe0a0', '#ffa040', '#c86010'], r: .3 } } },
+    bobble: { shape: 'bobble', k: .9, pal: { hide: { c: ['#ffd8b8', '#f0b090', '#a8705a'], r: .5 }, mane: { c: '#6a3a1e', r: .8 }, cloth1: { c: '#3a6ad8', r: .6 } } },
+    egg: { shape: 'egg', k: .8, pal: { hide: { c: ['#fffaf0', '#f0e6d4', '#b8a890'], r: .4 }, hide2: { c: '#ffe08a', r: .5 } } },
+  },
+  skin(W) {
+    const k = new Skin(.12), sh = W.shape || 'nose';
+    if (sh === 'nose') k.ball([0, 1.78, -.12], [.4, .36, .32], HEAD, .1).limb([[0, 1.74, .12], [0, 1.46, .4]], [.14, .19], HEAD, .1).ball([0, 1.4, .5], [.25, .23, .23], HEAD, .1).pair(s => k.ball([s * .22, 1.32, .34], [.17, .14, .17], HEAD, .08));
+    if (sh === 'eye') k.ball([0, 1.5, 0], [.62, .6, .6], HEAD, .1);
+    if (sh === 'fish') k.ball([0, 1.4, 0], [.36, .44, .6], HEAD, .14).ball([0, 1.42, .38], [.32, .36, .3], HEAD, .1);
+    if (sh === 'bobble') k.ball([0, 1.72, .04], [.62, .56, .58], HEAD, .1).ball([0, 1.3, .3], [.3, .2, .25], HEAD, .1).box([0, .16, 0], [.32, .16, .22], .08, 0, .05);
+    if (sh === 'egg') k.prim((x, y, z) => { const Y = y - .95, r = Y > 0 ? .62 : .72; return Math.hypot(x / .56, Y / (Y > 0 ? .92 : .72), z / .56) - 1; }, [-.6, .2, -.6], [.6, 1.9, .6], HEAD, .1);
+    return [[k, 'hide']];
+  },
+  make(m, k, b, W) {
+    const sh = W.shape || 'nose', d = W.dress;
+    const B = m.part('body', [0, .5, 0], b => { if (sh === 'bobble') { for (let i = 0; i < 12; i++) b.add(tor(.12, .025, 18, 6), 'steel', [0, .36 + i * .07, .03 + i * .01]); } });
+    m.part('head', m.piv.head, b => {
+      if (sh === 'nose') { b.both(() => { b.add(warp(sph(.075, 14, 10), q => { q.y *= .55; }), 'nose', [.1, 1.23, .5], [rad(-20), rad(10), 0]); const p = k.ray([[0, 1.8, -.12], dirOf(24, 14)], -.03); toonEye(b, p, [-10, 20], .11, { lid: 22, tilt: 22, brow: 'mane', skin: 'hide' }); b.add(warp(sph(.16, 16, 12), q => { q.x *= 1.9; q.z *= .5; q.y *= .6; q.y += q.x * q.x * .9; }), 'mane', [.2, 1.12, .42], [0, rad(-24), rad(-10)]); }); for (let i = 0; i < 4; i++) b.add(warp(cone(.025, .25, 6), q => { q.x += q.y * q.y * .5; }), 'mane', [0, 2.1, -.12 - i * .06], [rad(-30 - i * 15), 0, 0]); }
+      if (sh === 'eye') { b.at([0, 1.5, .44], [0, 0, 0], () => { b.add(warp(sph(.34, 26, 18), q => { q.z *= .5; }), 'gemB'); b.add(warp(sph(.17, 20, 14), q => { q.z *= .5; q.x *= .5; }), 'black', [0, 0, .12]); b.add(sph(.06, 12, 8), 'white', [.1, .1, .2], null, [1, 1, .5]); }); b.add(dome(.645, PI / 2, 30, 12), 'mane', [0, 1.5, 0], [rad(-24), 0, 0]); b.add(dome(.645, PI / 2, 30, 12), 'mane', [0, 1.5, 0], [PI - rad(-40), 0, 0]); for (let i = 0; i < 10; i++) { const a = i * 2.3, p = k.ray([[0, 1.5, 0], dirOf(i * 36 - 180, (i % 3 - 1) * 30)], .002); b.add(tube([p, [p[0] * 1.02, p[1] + S(a) * .12, p[2] * 1.02 + .05], [p[0], p[1] + S(a) * .18, p[2] + .1]], .012, 8, 4), 'hide2'); } }
+      if (sh === 'fish') { b.both(() => { const p = k.ray([[0, 1.45, .38], dirOf(38, 14)], -.04); toonEye(b, p, [-4, 34], .14, { lid: 14, tilt: 14, brow: null }); b.add(warp(sph(.18, 16, 12), q => { q.y = q.y * 1.4; q.z *= .2; q.x *= 1.2; }), 'mane2', [.36, 1.22, .1], [0, rad(-30), rad(30)]); }); mouth(k, b, [0, 1.38, .38], { A: 26, e: -12, H: 7, bend: 0, lip: 'hide2', lipR: .025 }); b.add(warp(sph(.3, 20, 14), q => { q.z *= .18; q.y *= 1.3; }), 'mane2', [0, 1.45, -.74], [0, PI / 2, 0]); b.add(warp(sph(.25, 18, 12), q => { q.x *= .2; q.y *= .6; }), 'mane2', [0, 1.85, -.1]); }
+      if (sh === 'bobble') { b.both(() => { const p = k.ray([[0, 1.72, .04], dirOf(24, 6)], -.04); toonEye(b, p, [-4, 18], .15, { lid: 16, tilt: 14, brow: 'mane', skin: 'hide' }); b.add(warp(sph(.12, 14, 10), q => { q.z *= .4; }), 'hide', [.6, 1.68, 0]); }); mouth(k, b, [0, 1.6, .1], { A: 42, e: -22, H: 7, bend: 20, up: [[.2, .07], [.35, .07], [.5, .07], [.65, .07], [.8, .07]], lip: 'mane', lipR: .015 }); k.core.patch(b, 'mane', round([0, 1.72, .04], [0, .5, -.6], rad(72)), { n: 9, m: 40, wrap: true, lift: u => .05 + .02 * u, crease: 40 }); b.add(warp(sph(.14, 14, 10), q => { q.x *= .7; }), 'hide', [0, 1.62, .66]); }
+      if (sh === 'egg') { b.both(() => { const p = k.ray([[0, 1.0, 0], dirOf(22, 10)], -.04); toonEye(b, p, [-6, 18], .12, { lid: 24, tilt: 20, brow: null }); }); mouth(k, b, [0, .95, 0], { A: 26, e: -8, H: 5, bend: 12, up: [[.4, .06], [.6, .06]], lip: 'black', lipR: .01 }); const z = Array.from({ length: 13 }, (_, i) => { const a = rad(-180 + i * 30), y = 1.35 + (i % 2 ? .08 : -.04); return k.ray([[0, y, 0], [S(a), 0, C(a)]], .004); }); b.add(tube(z, .014, 60, 6), 'black'); }
+    }, B);
+    if (W.fly && sh !== 'fish') for (const s of [1, -1]) m.part(s > 0 ? 'wingL' : 'wingR', m.piv[s > 0 ? 'wingL' : 'wingR'], b => b.at([s * (sh === 'eye' ? .5 : .3), sh === 'eye' ? 1.6 : 1.75, -.15], [rad(-14), rad(s * 30), 0], [s * .55, .55, .6], () => batWing(b, 'mane2')), B);
+  },
+  idle(m, t, live) { if (!m.W.fly) return; m.o.position.y += (.35 + S(t * 1.7) * .08) * live; },
+};
+
+export const MORE = { undead, critter, bird, bug, plant, floater };
+export const MORE_NAMES = { undead: 'Morto-Vivo', critter: 'Fera', bird: 'Ave', bug: 'Bicho', plant: 'Planta', floater: 'Assombração' };
