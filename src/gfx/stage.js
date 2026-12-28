@@ -55,7 +55,7 @@ void main(){ vec2 u=clamp(w4.xy/w4.w*.5+.5,.001,.999); vec3 a=k<1.?texture2D(A,u
 if(k<.5){ ${CANDLE.map(([x, y], i) => `c=fire(u,${px(x, y - 2)},.0042,.012,${(i * 2.3 + 9).toFixed(2)},c,.28);`).join(' ')} } }
   gl_FragColor=linearToOutputTexel(vec4(c,1.)); gl_FragColor.rgb+=(h1(gl_FragCoord.xy)-.5)/255.; }`; // o grão de meio tom tira as faixas dos degradês
 // arenas por monstro: imagem, cor do quarto, luzes do combate e o que flutua no ar
-const ARENA_OF = { slime: 1, shroom: 1, goblin: 2, ogre: 2, yeti: 3, rex: 4, demon: 0, dragon: 0 };
+const ARENA_OF = { slime: 1, shroom: 1, goblin: 2, ogre: 2, yeti: 3, rex: 4, demon: 0, dragon: 0, undead: 1, plant: 1, bug: 1, floater: 1, squid: 1, critter: 2, folk: 2, bird: 4, golem: 4 };
 const ARENAS = [ // [paisagem da janela, tinta do quarto, luz quente, luz de trás, recorte, partícula: cor, velocidade (negativa cai), piscar]
   ['win-volcano.webp', [.74, .7, .86], [1, .17, .04], [.72, .18, .25], [1, .38, .15], ['#ff7320', .55, 0]],
   ['win-swamp.webp', [.6, .78, .7], [.5, .9, .5], [.3, .7, .55], [.6, 1, .7], ['#b8ff6a', .06, 1]],

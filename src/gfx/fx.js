@@ -161,9 +161,11 @@ export function classAttack(fx, k, t, from, to, o = {}) {
 }
 
 /* ---------- ataque de cada monstro (quando o herói perde) ---------- */
-export const MON_C = { slime: '#7cff5a', shroom: '#d58bff', goblin: '#ffd04a', ogre: '#c89a5a', yeti: '#9fe6ff', rex: '#ffb35a', demon: '#ff4a1a', dragon: '#ff7a1a' };
+export const MON_C = { slime: '#7cff5a', shroom: '#d58bff', goblin: '#ffd04a', ogre: '#c89a5a', yeti: '#9fe6ff', rex: '#ffb35a', demon: '#ff4a1a', dragon: '#ff7a1a', undead: '#9dffb0', critter: '#ffcf8a', bird: '#ffe07a', bug: '#c8ff6a', plant: '#8aff6a', floater: '#cfe0ff', squid: '#7affe0', golem: '#d8c8b0', folk: '#ffd04a' };
+// as famílias novas golpeiam do jeito de uma antiga, com a própria cor
+const LIKE = { undead: 'shroom', plant: 'shroom', critter: 'goblin', bird: 'goblin', bug: 'goblin', folk: 'goblin', floater: 'yeti', squid: 'slime', golem: 'ogre' };
 export function monsterAttack(fx, kind, from, to, tall) {
-  const c = MON_C[kind] || '#fff', mouth = from.clone().add(V(-.3 * tall / 2, tall * ({ dragon: .8, rex: .74, yeti: .74, shroom: .62 }[kind] || .6), .3)), dir = to.clone().sub(mouth).normalize(), hitP = to.clone().add(V(0, .9, .2));
+  const c = MON_C[kind] || '#fff'; kind = LIKE[kind] || kind; const mouth = from.clone().add(V(-.3 * tall / 2, tall * ({ dragon: .8, rex: .74, yeti: .74, shroom: .62 }[kind] || .6), .3)), dir = to.clone().sub(mouth).normalize(), hitP = to.clone().add(V(0, .9, .2));
   const splash = (p, cc, cell = P.glow, n = 16) => fx.burst(p, n, { c: cc, s: .16, s1: .04, sp: 2.4, life: .55, g: 5, cell });
   if (kind === 'slime') { for (let i = 0; i < 6; i++) fx.shoot(from.clone().add(V(-.2, tall * .5, .2)), hitP.clone().add(V(R(.2), R(.2), 0)), { c, core: '#d9ffc8', size: .2, time: .3, delay: .2 + i * .03, arc: .5, trail: 1, tc: c }); return { at: .52, hit: p => { splash(p, c); fx.burst(V(p.x, .05, p.z), 8, { c: '#6ad94a', s: .3, s1: .45, sp: .5, flat: true, life: 1, dark: true, cell: P.puff, a: .75 }); } }; }
   if (kind === 'shroom') { for (let i = 0; i < 22; i++) fx.puff({ p: [mouth.x + R(.3), mouth.y + .3 + R(.2), mouth.z], v: dir.clone().multiplyScalar(3.6 + Math.random()).add(V(R(.4), R(.4) + .2, R(.3))).toArray(), dr: 1.2, life: 1, s: .45, s1: 1, c, c1: '#ffe27a', cell: P.puff, a: .85, delay: .12 + i * .012 }); return { at: .48, hit: p => splash(p, '#ffe27a', P.star, 12) }; }
@@ -177,7 +179,7 @@ export function monsterAttack(fx, kind, from, to, tall) {
 }
 // o monstro morre do seu jeito
 export function monsterDeath(fx, kind, at, tall) {
-  const c = MON_C[kind] || '#fff', mid = at.clone().add(V(0, tall * .45, .1));
+  const c = MON_C[kind] || '#fff'; kind = LIKE[kind] || kind; const mid = at.clone().add(V(0, tall * .45, .1));
   if (kind === 'slime') { fx.burst(mid, 22, { c: '#7cff5a', c1: '#2a9a2a', s: .2, s1: .1, sp: 3, up: 1, life: .9, g: 8, dark: true, cell: P.glow, a: .9 }); return; }
   if (kind === 'shroom') { fx.burst(mid, 20, { c: '#d58bff', c1: '#ffe27a', s: .35, s1: .9, sp: 1.2, up: .8, life: 1.2, cell: P.puff, a: .5 }); return; }
   if (kind === 'yeti') fx.burst(mid, 18, { c: '#eaffff', s: .16, s1: .06, sp: 2.4, up: 1, life: 1, g: 5, cell: P.chip, spin: 5 });
