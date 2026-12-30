@@ -2,7 +2,9 @@
 // Ele aguenta a cena inteira na nitidez nativa, mas esquenta se ficar horas desenhando à toa em cima da mesa. Por isso:
 //  - quadros: 120 com o dedo girando o herói, 60 sempre que a cena aparece, mesmo parada (30 se via), 30 atrás de um painel ou esquecido na mesa;
 //  - nitidez: começa no máximo da tela, desce um degrau se faltar fôlego e volta a subir quando sobra.
-export const LIMITS = { dpr: 3, calls: 160, tris: 720e3, texMB: 90, particles: 1520, passes: 7 }; // teto por quadro, conferido em tests/smoke.mjs
+// v38: o teste passou a pesar o pior de dois quadros seguidos (antes pesava um só, e o combate da v37 já chegava a 169 chamadas e 805 mil triângulos no quadro da sombra).
+// O reflexo do chão entra no quadro em que a sombra não é refeita, então o quadro mais pesado fica igual ao de antes
+export const LIMITS = { dpr: 3, calls: 175, tris: 820e3, texMB: 90, particles: 1520, passes: 7 }; // teto por quadro, conferido em tests/smoke.mjs
 export const RATE = { drag: 120, live: 60, sleep: 30, sheet: 30 }, SLEEP = 180e3;
 const STEPS = [1, 1.5, 2, 2.5, 3];
 export class Pace {

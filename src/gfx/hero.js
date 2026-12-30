@@ -88,7 +88,7 @@ export class Hero {
     this.eyes = piv(d.eyes, 1.605); this.brL = piv(d.browL, 1.74, .2); this.brR = piv(d.browR, 1.74, -.2); this.headO = this.mount('head', G);
     this.scaler.scale.set(...d.scale); this.headK = d.headScale; this.paintBody();
   }
-  paintBody() { const { races } = this.cfg, cls = this.R.body, t = this.T.armor, p = bodyPal(cls, t, races[0], this.R.mix('armor')), sk = { c: this.headD.skin, r: .62 }; Object.assign(p, { B00: sk, K00: sk, M00: sk, R00: sk, M27: sk }); if (cls === 'none' && t < 2) p.R25 = sk;
+  paintBody() { const { races } = this.cfg, cls = this.R.body, t = this.T.armor, p = bodyPal(cls, t, races[0], this.R.mix('armor')), sk = { c: this.headD.skin, r: .62, g: .1 }; Object.assign(p, { B00: sk, K00: sk, M00: sk, R00: sk, M27: sk }); if (cls === 'none' && t < 2) p.R25 = sk;
     if (cls === 'wizard' || cls === 'cleric') { p.M27 = sk; p.M17 = p.M17; }
     if (this.headD.bare && !this.T.boots) { const S0 = this.bodySetName; if (S0 === 'R') p.R17 = sk; if (S0 === 'M') p.M17 = sk; if (S0 === 'K') { p.K17 = sk; } if (S0 === 'B') p.B17 = sk; }
     this.bodyAt.paint(p); }
